@@ -13,6 +13,8 @@ export default class NGT1 extends GenericDriver {
 
     private readonly pgnErrors: Record<string, boolean>;
 
+    private usedResourceRegistered = false;
+
     constructor(adapter: ioBroker.Adapter, settings: NmeaConfig, onData: (event: PGN) => void) {
         super(adapter, settings, onData);
         this.serialPort = settings.serialPort;
@@ -22,8 +24,11 @@ export default class NGT1 extends GenericDriver {
         this.app.setProviderStatus = (id: string, msg: string) => {
             if (msg.startsWith('Connected to')) {
                 this.adapter.log.debug('Connected to NGT1');
-                // canboatjs reports this when the serial port is open
-                void registerUsedResource(this.adapter, 'serialPort', { port: this.serialPort });
+                // canboatjs reports this when the serial port is open, also again after each reconnect
+                if (!this.usedResourceRegistered) {
+                    this.usedResourceRegistered = true;
+                    void registerUsedResource(this.adapter, 'serialPort', { port: this.serialPort });
+                }
             } else {
                 this.adapter.log.debug(`NGT1: ${msg}`);
             }
