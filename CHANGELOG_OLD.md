@@ -1,4 +1,7 @@
 # Older changes
+## 2.0.0 (2026-08-04)
+- (bluefox) Migrated to devices V3
+
 ## 1.0.3 (2026-07-08)
 - (bluefox) Better decoding of motor PGNs
 

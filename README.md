@@ -136,8 +136,7 @@ NMEA 2000 decoding by [canboatjs](https://github.com/canboat/canboatjs), using t
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-
-### **WORK IN PROGRESS**
+### 3.2.0 (2026-12-05)
 - (@GermanBluefox) Added the short form of the web component manifests (tag, name, icon, size) to `common.webComponents`, so that hosts like Aura can list the components before the adapter is installed; the build writes it with `iob-web-components sync-io-package`
 - (@GermanBluefox) The used serial port of the NGT-1, the UDP port of the YDEN and the port of the SignalK server are reported to js-controller 8, which warns when a port is used twice
 
@@ -157,9 +156,6 @@ NMEA 2000 decoding by [canboatjs](https://github.com/canboat/canboatjs), using t
 
 ### 3.0.1 (2026-10-19)
 - (@GermanBluefox) Migrated widgets to React 19
-
-### 2.0.0 (2026-08-04)
-- (bluefox) Migrated to devices V3
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
