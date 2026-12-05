@@ -4,6 +4,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import type { PGN } from '@canboat/ts-pgns';
 
 import type { NmeaConfig, WritePgnData } from '../types';
+import { registerUsedResource } from './usedResources';
 
 interface DeltaValue {
     path: string;
@@ -567,6 +568,7 @@ export class SignalKServer {
         this.httpServer.on('error', err => this.adapter.log.error(`SignalK server error: ${err.message}`));
         this.httpServer.listen(port, () => {
             this.adapter.log.info(`SignalK server listening on port ${port}`);
+            void registerUsedResource(this.adapter, 'tcpPort', { port });
         });
     }
 

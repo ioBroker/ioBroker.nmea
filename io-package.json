@@ -131,6 +131,7 @@
     },
     "platform": "Javascript/Node.js",
     "mode": "daemon",
+    "declareUsedResources": true,
     "compact": true,
     "messagebox": true,
     "readme": "https://github.com/ioBroker/ioBroker.nmea/blob/master/README.md",
