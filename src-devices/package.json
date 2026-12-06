@@ -8,7 +8,7 @@
         "lint": "eslint -c eslint.config.mjs"
     },
     "dependencies": {
-        "@types/leaflet": "^1.9.22",
+        "@types/leaflet": "^1.9.23",
         "leaflet": "^1.9.4"
     },
     "devDependencies": {
