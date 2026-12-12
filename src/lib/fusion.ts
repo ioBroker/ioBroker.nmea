@@ -92,6 +92,7 @@ const STATE_DEFS: StateDef[] = [
     { id: 'sourceName', name: 'Active source', role: 'media.player.type', type: 'string', write: false },
     { id: 'playerName', name: 'Device name', role: 'media.player.name', type: 'string', write: false },
     { id: 'connected', name: 'Reachable', role: 'indicator.reachable', type: 'boolean', write: false },
+    { id: 'unreachable', name: 'Unreachable', role: 'indicator.maintenance.unreach', type: 'boolean', write: false },
 ];
 
 export default class Fusion {
@@ -196,10 +197,16 @@ export default class Fusion {
         this.keepAlive = this.adapter.setInterval(() => {
             this.requestStatus();
             if (this.lastSeen && Date.now() - this.lastSeen > 70000 && this.reachable !== false) {
-                this.reachable = false;
-                void this.adapter.setState('mediaPlayer.connected', false, true);
+                void this.setReachable(false);
             }
         }, 30000);
+    }
+
+    // `connected` (deprecated role indicator.reachable) is kept for compatibility, `unreachable` is always its inverse.
+    private async setReachable(reachable: boolean): Promise<void> {
+        this.reachable = reachable;
+        await this.adapter.setState('mediaPlayer.connected', reachable, true);
+        await this.adapter.setState('mediaPlayer.unreachable', !reachable, true);
     }
 
     stop(): void {
@@ -357,8 +364,7 @@ export default class Fusion {
         // Any status frame proves the stereo is alive.
         this.lastSeen = Date.now();
         if (this.reachable !== true) {
-            this.reachable = true;
-            await this.adapter.setState('mediaPlayer.connected', true, true);
+            await this.setReachable(true);
         }
 
         // canboat decodes the 16-bit "Message ID" into these string labels.
