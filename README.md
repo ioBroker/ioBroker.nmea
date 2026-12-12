@@ -136,6 +136,11 @@ NMEA 2000 decoding by [canboatjs](https://github.com/canboat/canboatjs), using t
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+- (@GermanBluefox) Yacht Devices gateway over TCP: the simulated data (temperature, humidity, pressure, tanks) is sent one frame at a time, because the gateway sometimes cut off the start of a frame when several came at once and put frames with a broken CAN ID and priority 0 on the bus (logged as unknown PGNs 0, 512, 3328, 61969, 64776–64780 from the gateway's address)
+- (@GermanBluefox) The warning about an unknown PGN names the sender's address, the manufacturer of a proprietary PGN and the data bytes
+- (@GermanBluefox) Updated the packages
+
 ### 3.2.0 (2026-12-05)
 - (@GermanBluefox) Added the short form of the web component manifests (tag, name, icon, size) to `common.webComponents`, so that hosts like Aura can list the components before the adapter is installed; the build writes it with `iob-web-components sync-io-package`
 - (@GermanBluefox) The used serial port of the NGT-1, the UDP port of the YDEN and the port of the SignalK server are reported to js-controller 8, which warns when a port is used twice

@@ -1,0 +1,1 @@
+import{a as e}from"./rolldown-runtime--VnrjFmI.js";import{n as t}from"./_virtual_mf___mfe_internal__DevicesWidgetNmeaSet__mf_owner__64668354739074__loadShare__leaflet__loadShare__.js-EVDiwcwW.js";var n=e(t());t();var r=Reflect.get(n,`default`)??n;export{r as default};

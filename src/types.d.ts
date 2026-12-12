@@ -121,6 +121,11 @@ export interface NmeaConfig extends ioBroker.AdapterConfig {
 
 export interface PGNMessage {
     pgn: number;
+    src?: number;
+    prio?: number;
+    dst?: number;
+    /** Only for the Yacht Devices RAW format: R = received from the bus, T = sent by the gateway. */
+    direction?: string;
 }
 
 export interface WritePgnData {
