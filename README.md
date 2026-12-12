@@ -136,7 +136,7 @@ NMEA 2000 decoding by [canboatjs](https://github.com/canboat/canboatjs), using t
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 3.3.0 (2026-12-12)
 - (@GermanBluefox) Yacht Devices gateway over TCP: the simulated data (temperature, humidity, pressure, tanks) is sent one frame at a time, because the gateway sometimes cut off the start of a frame when several came at once and put frames with a broken CAN ID and priority 0 on the bus (logged as unknown PGNs 0, 512, 3328, 61969, 64776–64780 from the gateway's address)
 - (@GermanBluefox) The warning about an unknown PGN names the sender's address, the manufacturer of a proprietary PGN and the data bytes
 - (@GermanBluefox) Updated the packages
@@ -160,9 +160,6 @@ NMEA 2000 decoding by [canboatjs](https://github.com/canboat/canboatjs), using t
 
 ### 3.0.2 (2026-10-27)
 - (@GermanBluefox) Deleted the states without object at the start, e.g. the AIS data of old vessels left by versions before 1.0.0 (needs js-controller 7.2.3 or newer)
-
-### 3.0.1 (2026-10-19)
-- (@GermanBluefox) Migrated widgets to React 19
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

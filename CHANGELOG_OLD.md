@@ -1,4 +1,7 @@
 # Older changes
+## 3.0.1 (2026-10-19)
+- (@GermanBluefox) Migrated widgets to React 19
+
 ## 2.0.0 (2026-08-04)
 - (bluefox) Migrated to devices V3
 
