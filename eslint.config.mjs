@@ -40,6 +40,8 @@ export default [
             'src-devices/node_modules/**/*.*',
             // own eslint config: `npm run lint:wc`
             'src-webcomponents/**/*',
+            // ioBroker test installation created by `npm test`
+            'tmp/**/*',
         ],
     },
     {
