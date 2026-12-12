@@ -143,6 +143,9 @@ NMEA 2000 decoding by [canboatjs](https://github.com/canboat/canboatjs), using t
 - (@GermanBluefox) The switch of the anchor position widget now arms the anchor watch instead of showing the alarm, which turns the alarm circle red; the widget "Instrument" is no longer a musical instrument in Chinese
 - (@GermanBluefox) The anchor position widget can be given the chain length and the depth at drop for its swing circle; its settings show proper labels and help texts
 - (@GermanBluefox) The anchor position widget speaks all languages, shows the anchor of the anchor alarm when no anchor position is chosen and loads the track from the history also for the own GNSS position; the settings "split view" and "sail trim" of the wind and autopilot widgets are translated into all languages
+- (@GermanBluefox) Yacht Devices gateway over TCP: the simulated data (temperature, humidity, pressure, tanks) is sent one frame at a time, because the gateway sometimes cut off the start of a frame when several came at once and put frames with a broken CAN ID and priority 0 on the bus (logged as unknown PGNs 0, 512, 3328, 61969, 64776–64780 from the gateway's address)
+- (@GermanBluefox) The warning about an unknown PGN names the sender's address, the manufacturer of a proprietary PGN and the data bytes
+- (@GermanBluefox) Updated the packages
 
 ### 3.0.2 (2026-10-27)
 - (@GermanBluefox) Deleted the states without object at the start, e.g. the AIS data of old vessels left by versions before 1.0.0 (needs js-controller 7.2.3 or newer)

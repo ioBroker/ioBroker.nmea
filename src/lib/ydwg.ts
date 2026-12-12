@@ -6,6 +6,7 @@ import type { PGN } from '@canboat/ts-pgns';
 
 import { type NmeaConfig, type PGNMessage, type WritePgnData } from '../types';
 import { GenericDriver } from './genericDriver';
+import { describeUnknownFrame, payloadFromYdRaw } from './unknownPgn';
 
 export default class YDWG extends GenericDriver {
     private socketTcp: net.Socket | null = null;
@@ -22,10 +23,28 @@ export default class YDWG extends GenericDriver {
     /** True once the TCP socket is connected / the UDP socket is bound and ready to send. */
     private connected = false;
 
-    /** Outbound frames produced while the socket was not ready, flushed on (re)connect. */
+    /** Outbound lines waiting to be written, oldest first (also while the socket is not ready). */
     private outQueue: string[] = [];
 
+    /** Runs while the pause after the last written line is not over yet. */
+    private sendTimer: NodeJS.Timeout | null = null;
+
     private static readonly MAX_OUT_QUEUE = 100;
+
+    /**
+     * Pause between two lines written to the gateway. When the adapter wrote a burst of lines at
+     * once, the gateway sometimes lost the start of a line and transmitted the frame with a cut-off
+     * CAN ID: "FD0CC8 …" instead of "09FD0CC8 …", i.e. priority 0 and PGN 64780 instead of 130316,
+     * reported back as "T" frames from the gateway's own address. One line at a time, each in its
+     * own TCP segment (no Nagle), avoids that.
+     */
+    private static readonly SEND_GAP_MS = 10;
+
+    /**
+     * The line being parsed. canboatjs emits 'warning' synchronously from parseString(), so the
+     * warning handler can read the payload bytes, which the warning itself does not contain.
+     */
+    private currentLine = '';
 
     private ydgw02: any;
 
@@ -73,6 +92,7 @@ export default class YDWG extends GenericDriver {
                 const text = msg.toString();
                 try {
                     // YDEN-03 delivers N2K Frames, that could understood by canboatjs
+                    this.currentLine = text;
                     const parsedMsg = this.parser.parseString(text);
                     if (parsedMsg) {
                         this.lastMessageTime = Date.now();
@@ -93,7 +113,7 @@ export default class YDWG extends GenericDriver {
             this.socketUdp.on('listening', () => {
                 this.lastMessageTime = Date.now();
                 this.connected = true;
-                this.flushOutQueue();
+                this.sendNext();
                 this.socketUdp?.setBroadcast(true);
                 const addr = this.socketUdp?.address();
                 this.adapter.log.debug(`Listening for YDEN-0x UDP packets on ${addr?.address}:${addr?.port}`);
@@ -110,7 +130,7 @@ export default class YDWG extends GenericDriver {
                 this.adapter.log.debug(`Connected with YDEN-0x (${this.ipAddress}:${this.port})`);
                 this.lastMessageTime = Date.now();
                 this.connected = true;
-                this.flushOutQueue();
+                this.sendNext();
                 this.aliveInterval = setInterval(() => {
                     if (this.lastMessageTime && Date.now() - this.lastMessageTime > 10000) {
                         this.adapter.log.warn('No TCP packets received from YDEN-0x for 10 seconds, reconnecting...');
@@ -118,6 +138,8 @@ export default class YDWG extends GenericDriver {
                     }
                 }, 10_000);
             });
+            // Send every line as soon as it is written, in its own segment (see SEND_GAP_MS).
+            this.socketTcp.setNoDelay(true);
 
             this.socketTcp.on('data', (chunk: Buffer) => {
                 if (this.reconnectTimeout) {
@@ -139,6 +161,7 @@ export default class YDWG extends GenericDriver {
                         continue;
                     }
                     try {
+                        this.currentLine = line;
                         const msg = this.parser.parseString(line);
                         if (msg) {
                             this.lastMessageTime = Date.now();
@@ -166,11 +189,27 @@ export default class YDWG extends GenericDriver {
         this.parser = new FromPgn({ includeRawData: true });
 
         this.parser.on('warning', (pgn: PGNMessage, warning: string) => {
-            if (this.pgnErrors[pgn.pgn]) {
+            // Several devices may use the same proprietary PGN: report every sender once.
+            const key = `${pgn.pgn}:${pgn.src}`;
+            if (this.pgnErrors[key]) {
                 return;
             }
-            this.pgnErrors[pgn.pgn] = true;
-            this.adapter.log.warn(`${pgn.pgn} ${warning}`);
+            const data = warning.startsWith('no conversion found') ? payloadFromYdRaw(this.currentLine) : null;
+            if (!data) {
+                this.pgnErrors[key] = true;
+                this.adapter.log.warn(`${pgn.pgn} ${warning}`);
+                return;
+            }
+            const info = describeUnknownFrame(pgn.pgn, data);
+            if (info.notFirstFrame) {
+                // Wait for the first frame of the next message: only that one names the manufacturer.
+                return;
+            }
+            this.pgnErrors[key] = true;
+            const direction = pgn.direction === 'T' ? 'T = sent by the gateway' : pgn.direction;
+            this.adapter.log.warn(
+                `Unknown PGN ${pgn.pgn} from src ${pgn.src} (prio ${pgn.prio}, dst ${pgn.dst}, ${direction}): ${info.text}`,
+            );
         });
 
         // canboatjs emits 'error' (not throw) when a frame cannot be parsed. Without a listener,
@@ -228,52 +267,57 @@ export default class YDWG extends GenericDriver {
         }
         this.adapter.log.debug(`Sending to YDGW: ${lines.join(' | ')}`);
         for (const raw of lines) {
-            this.sendPayload(`${raw}\r\n`);
+            this.enqueue(`${raw}\r\n`);
         }
+        this.sendNext();
     }
 
-    /** Send one ready-to-write payload, or queue it if the socket is not connected yet. */
-    private sendPayload(payload: string): void {
-        if (this.protocol === 'tcp') {
-            if (this.connected && this.socketTcp && !this.socketTcp.destroyed) {
-                this.socketTcp.write(payload);
-            } else {
-                this.enqueue(payload);
-            }
-        } else {
-            if (this.connected && this.socketUdp) {
-                this.socketUdp.send(payload, this.port, this.ipAddress);
-            } else {
-                this.enqueue(payload);
-            }
+    private isReady(): boolean {
+        if (!this.connected) {
+            return false;
         }
+        return this.protocol === 'tcp' ? !!this.socketTcp && !this.socketTcp.destroyed : !!this.socketUdp;
     }
 
-    /** Buffer an outbound frame while the socket is down (bounded ring buffer). */
+    /** Queue an outbound line (bounded: the oldest line is dropped when the queue is full). */
     private enqueue(payload: string): void {
         this.outQueue.push(payload);
         if (this.outQueue.length > YDWG.MAX_OUT_QUEUE) {
             this.outQueue.shift();
         }
-        this.adapter.log.debug('YDGW: socket not ready, queued outbound frame');
+        if (!this.isReady()) {
+            this.adapter.log.debug('YDGW: socket not ready, queued outbound frame');
+        }
     }
 
-    /** Flush any queued outbound frames once the socket becomes ready. */
-    private flushOutQueue(): void {
-        if (!this.outQueue.length) {
+    /** Write the next queued line, then wait SEND_GAP_MS before the one after it. */
+    private sendNext(): void {
+        if (this.sendTimer || !this.isReady()) {
             return;
         }
-        const queued = this.outQueue;
-        this.outQueue = [];
-        this.adapter.log.debug(`YDGW: flushing ${queued.length} queued outbound frame(s)`);
-        for (const payload of queued) {
-            this.sendPayload(payload);
+        const payload = this.outQueue.shift();
+        if (!payload) {
+            return;
         }
+        if (this.protocol === 'tcp') {
+            this.socketTcp!.write(payload);
+        } else {
+            this.socketUdp!.send(payload, this.port, this.ipAddress);
+        }
+        // Also after the last queued line, so a line written right after it keeps the gap too.
+        this.sendTimer = setTimeout(() => {
+            this.sendTimer = null;
+            this.sendNext();
+        }, YDWG.SEND_GAP_MS);
     }
 
     stop(): void {
         this.connected = false;
         this.outQueue = [];
+        if (this.sendTimer) {
+            clearTimeout(this.sendTimer);
+            this.sendTimer = null;
+        }
         if (this.reconnectTimeout) {
             clearTimeout(this.reconnectTimeout);
             this.reconnectTimeout = null;
