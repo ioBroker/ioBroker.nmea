@@ -141,6 +141,7 @@ NMEA 2000 decoding by [canboatjs](https://github.com/canboat/canboatjs), using t
 - (@GermanBluefox) The warning about an unknown PGN names the sender's address, the manufacturer of a proprietary PGN and the data bytes
 - (@GermanBluefox) Updated the packages
 - (@GermanBluefox) Added state `mediaPlayer.unreachable` with role `indicator.maintenance.unreach` for the Fusion media player (#444)
+- (@GermanBluefox) The Raymarine PGNs 130934/130935 (AIS Class B static data, the same as 129809/129810) and 65396 (AIS transmitter status) are decoded and no longer cause warnings; they get no states
 
 ### 3.2.0 (2026-12-05)
 - (@GermanBluefox) Added the short form of the web component manifests (tag, name, icon, size) to `common.webComponents`, so that hosts like Aura can list the components before the adapter is installed; the build writes it with `iob-web-components sync-io-package`

@@ -43,12 +43,15 @@ import { ENGINE_J1939_PGNS, processEngineJ1939 } from './lib/engineJ1939';
 import { AddressClaim } from './lib/addressClaim';
 import { AnchorAlarm } from './lib/anchorAlarm';
 import { AnchorTracker } from './lib/anchorTracker';
+import { PGNS_WITHOUT_STATES, registerRaymarinePgns } from './lib/raymarinePgns';
 
 const pgnPath = require.resolve('@canboat/ts-pgns').replace(/\\/g, '/').split('/');
 pgnPath.pop();
 pgnPath.pop();
 pgnPath.push('canboat.json');
 const PGNS: PGNType = JSON.parse(readFileSync(pgnPath.join('/'), 'utf8'));
+// Proprietary Raymarine PGNs that canboat does not know: decode them in every driver's parser.
+registerRaymarinePgns();
 
 const WELL_KNOWN_AIS_GROUPS = [
     'aisClassAPositionReport',
@@ -1214,6 +1217,10 @@ export class NmeaAdapter extends Adapter {
 
         if (data.pgn && data.fields) {
             this.signalKServer?.onPGN(data);
+
+            if (PGNS_WITHOUT_STATES.has(data.pgn)) {
+                return;
+            }
 
             // PGN 130820 is Fusion's proprietary status PGN (37 sub-variants). Route it to the
             // dedicated Fusion handler (which surfaces a `mediaPlayer.*` device) instead of the
