@@ -27,6 +27,7 @@
 
 import type { I18n } from '@iobroker/adapter-core';
 import type { NmeaConfig } from '../types';
+import { isPlausibleDepth } from './plausibility';
 
 const EARTH_RADIUS_M = 6_371_000;
 const RAD = Math.PI / 180;
@@ -112,7 +113,8 @@ export class AnchorTracker {
 
         // Initial water-depth values (in case the PGN already fired before us).
         const depthState = await this.adapter.getStateAsync('waterDepth.waterDepthTrue');
-        if (typeof depthState?.val === 'number') {
+        // older versions stored the "no bottom" of the echo sounder (42 949 672.92 m) as depth
+        if (isPlausibleDepth(depthState?.val)) {
             this.depth = depthState.val;
         }
 
@@ -151,7 +153,7 @@ export class AnchorTracker {
      * chain movement, so trigger a full re-check.
      */
     onNmeaDepth(depth: number): void {
-        if (!isFinite(depth) || depth < 0 || !this.chainLengthStateId) {
+        if (!isPlausibleDepth(depth) || !this.chainLengthStateId) {
             return;
         }
         this.depth = depth;

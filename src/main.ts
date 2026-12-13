@@ -44,6 +44,7 @@ import { AddressClaim } from './lib/addressClaim';
 import { AnchorAlarm } from './lib/anchorAlarm';
 import { AnchorTracker } from './lib/anchorTracker';
 import { PGNS_WITHOUT_STATES, registerRaymarinePgns } from './lib/raymarinePgns';
+import { dropImplausibleFields } from './lib/plausibility';
 
 const pgnPath = require.resolve('@canboat/ts-pgns').replace(/\\/g, '/').split('/');
 pgnPath.pop();
@@ -162,6 +163,8 @@ export class NmeaAdapter extends Adapter {
     private userId2Name: Record<string, { name: string; ts: number }> = {};
 
     private values: Record<string, { val: ioBroker.StateValue; ts: number }> = {};
+    /** "PGN.field" of the fields whose values were no measurement, logged once */
+    private implausibleNoted = new Set<string>();
 
     private lastMessageReceived = 0;
 
@@ -752,6 +755,44 @@ export class NmeaAdapter extends Adapter {
     }
 
     /**
+     * Fields of a PGN carried values that are no measurement (see `lib/plausibility.ts`): their states become null,
+     * unknown, instead of keeping the last value - for the depth also `waterDepthTrue`. Logged once per field.
+     *
+     * @param pgn number of the PGN
+     * @param names the fields
+     */
+    async onImplausibleFields(pgn: number, names: string[]): Promise<void> {
+        const channelId = this.pgn2entry[pgn]?.Id;
+        if (!channelId) {
+            return;
+        }
+        for (const name of names) {
+            const ids = [`${channelId}.${name}`];
+            if (pgn === 128267 && name === 'depth') {
+                ids.push(`${channelId}.waterDepthTrue`);
+            }
+            for (const id of ids) {
+                if (this.values[id]?.val === null) {
+                    continue;
+                }
+                if (this.values[id] || (await this.getObjectAsync(id))) {
+                    await this.writeState(id, null);
+                } else {
+                    // no state yet: nothing to clear, and no need to look again
+                    this.values[id] = { val: null, ts: Date.now() };
+                }
+            }
+            const key = `${pgn}.${name}`;
+            if (!this.implausibleNoted.has(key)) {
+                this.implausibleNoted.add(key);
+                this.log.info(
+                    `PGN ${pgn}: the value of "${name}" is no measurement (e.g. an echo sounder that finds no bottom), the state is set to null`,
+                );
+            }
+        }
+    }
+
+    /**
      * PGN 128267 (Water Depth) carries `depth` (transducer reading) and `offset` (transducer-to-
      * waterline/keel correction). Publishes the corrected value as `waterDepth.waterDepthTrue`
      * so downstream consumers don't have to recompute it. The clamp at 0 is for the keel-offset
@@ -1216,6 +1257,12 @@ export class NmeaAdapter extends Adapter {
         }
 
         if (data.pgn && data.fields) {
+            // values that are no measurement (e.g. the depth of an echo sounder without bottom) reach nothing
+            const dropped = dropImplausibleFields(data.pgn, data.fields as Record<string, unknown>);
+            if (dropped.length) {
+                await this.onImplausibleFields(data.pgn, dropped);
+            }
+
             this.signalKServer?.onPGN(data);
 
             if (PGNS_WITHOUT_STATES.has(data.pgn)) {
