@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "nmea",
-    "version": "3.3.2",
+    "version": "3.4.0",
     "news": {
+      "3.4.0": {
+        "en": "admin shows which states the instance uses (message `getStateUsages`): the sources of the simulation, the auxiliary position of the anchor alarm and the chain length of the anchor tracker",
+        "de": "Admin zeigt, welche Staaten die Instanz verwendet (Meldung `getStateUsages`): Quellen der Simulation, Hilfsposition des Ankeralarms und Kettenlänge des Ankertrackers",
+        "ru": "admin показывает, какие состояния использует экземпляр (сообщение `getStateUsages`): источники моделирования, вспомогательное положение якорной сигнализации и длину цепочки якорного трекера",
+        "pt": "admin mostra quais estados a instância usa (mensagem `getStateUsages`): as fontes da simulação, a posição auxiliar do alarme âncora e o comprimento da cadeia",
+        "nl": "admin laat zien welke staten de instantie gebruikt (bericht `GetStateUs`): de bronnen van de simulatie, de hulppositie van het ankeralarm en de kettinglengte van de ankertracker",
+        "fr": "admin indique les états utilisés par l'instance (message « GetStateUsages ») : les sources de la simulation, la position auxiliaire de l'alarme et la longueur de la chaîne du détecteur",
+        "it": "admin mostra quali stati utilizza l'istanza (messaggio `getStateUsages`): le fonti della simulazione, la posizione ausiliaria dell'ancoraggio e la lunghezza della catena",
+        "es": "admin muestra los estados que utiliza la instancia (mensaje `GetStateUsages`): las fuentes de la simulación, la posición auxiliar de la alarma de anclaje y la longitud de la cadena del rastreador",
+        "pl": "admin pokazuje, jakich stanów używa instancja (komunikat `GetStateUsages`): źródła symulacji, położenie pomocnicze alarmu kotwicy i długość łańcucha śledzenia kotwicy",
+        "uk": "admin показує, які стани використовує екземпляр (повідомлення `getStateUsages`): джерела моделювання, допоміжне положення анкерної сигналізації та довжину ланцюга анкера трекера",
+        "zh-cn": "管理员显示实例使用了哪些状态（消息 `getStateUsages`）：模拟来源、锚点警报的辅助位置和锚跟踪器的链长"
+      },
       "3.3.2": {
         "en": "Signal K: the values of the NMEA 2000 PGNs reach the Signal K server again. The mappers read the fields by their canboat names (`Speed Water Referenced`), but canboatjs delivers them by their ids (`speedWaterReferenced`), so no PGN gave a value. Also fixed: the wind with the references \"True (ground referenced to North)\", \"True (water referenced)\" and \"True (boat referenced)\" (now `angleTrueGround`), the date as ISO date, the fuel rate in m³/s, the tank capacity in m³, the tank types with the names of Signal K (`freshWater`, `wasteWater`, ...), the humidity as `relativeHumidity` and the trim as ratio in `drive.trimState`",
         "de": "Signal K: Die Werte der NMEA-2000-PGNs erreichen den Signal-K-Server wieder. Die Mapper lasen die Felder unter ihren canboat-Namen (`Speed Water Referenced`), canboatjs liefert sie aber unter ihren IDs (`speedWaterReferenced`), daher lieferte kein PGN einen Wert. Außerdem korrigiert: der Wind mit den Referenzen \"True (ground referenced to North)\", \"True (water referenced)\" und \"True (boat referenced)\" (jetzt `angleTrueGround`), das Datum als ISO-Datum, der Verbrauch in m³/s, die Tankkapazität in m³, die Tanktypen mit den Namen von Signal K (`freshWater`, `wasteWater`, ...), die Feuchte als `relativeHumidity` und der Trimm als Anteil in `drive.trimState`",
@@ -80,19 +93,6 @@
         "pl": "Adapter wymaga teraz node.js >= 22.19.0\nMapy radaru AIS i pozycja kotwicy działają ponownie: CARTO prosi teraz o klucz API, używają Esri Dark Gray i OpenStreetMap\nDodano komponenty sieci `iob-nmea-wind`, `iob-nmea-history-chart`, `iob-nmea-autopilot`, `iob-nmea-ais-radar`, `iob-nmea-anchor-position`, `iob-nmea-instrument`, `iob-nmea-compass` i `iob-nmea-nmea-instrument` stery' dla Aura i innych hostów (`common.webcomponents`)\nPrzełącznik widżetu położenia kotwicy teraz uzbroi zegarek kotwiczy zamiast pokazywać alarm, który zmienia okrąg alarmu na czerwono; widżet „Instrument” nie jest już instrumentem muzycznym w języku chińskim\nWidżetowi położenia kotwicy można podać długość łańcucha i głębokość opadania dla jego koła wahania; jego ustawienia pokazują odpowiednie etykiety i teksty pomocnicze\nWidżet pozycji kotwicy mówi we wszystkich językach, pokazuje kotwicę alarmu kotwicy, gdy nie wybrano pozycji kotwicy i ładuje ścieżkę z historii również dla własnej pozycji GNSS; ustawienia „split view” i „trim żagla” widżetów wiatru i autopilota są tłumaczone na wszystkie języki",
         "uk": "Адаптер вимагає node.js >= 22.19.0 зараз\nКарти радара AIS та позиція якоря знову працюють: CARTO запитує ключ API зараз, вони використовують Esri Dark Grey та OpenStreetMap\nДодано веб-компоненти `iob-nmea-wind`, `iob-nmea-history-chart`, `iob-nmea-автопілот`, `iob-nmea-ais-радар`, `iob-nmea-якір-позиція`, `iob-nmea-instrument`, `iob-nmea-compass` та `iob-nmea-rud` `для Аури та інших хостів (`Common.WebComponents`)\nПеремикач віджета положення якоря тепер озброює годинник якоря замість того, щоб показувати будильник, який перетворює коло будильника в червоний колір; віджет «Інструмент» більше не є музичним інструментом китайською мовою\nВіджету положення якоря можна вказати довжину ланцюга та глибину падіння для його кола розгойдування; його налаштування показують належні мітки та тексти довідки\nВіджет позиції якоря розмовляє всіма мовами, показує якір сигналізації якоря, коли не вибрано положення якоря, і завантажує трек з історії також для власної позиції GNSS; налаштування «split view» та «trim вітрила» віджетів вітру та автопілота перекладаються на всі мови",
         "zh-cn": "适配器现在需要 node.js >= 22.19.0\nAIS 雷达的地图和锚点位置再次起作用：CARTO 现在要求 API 密钥，他们使用 Esri Dark Gray 和 OpenStreetMap\n添加了 Web 组件 “iob-nmea-wind”、“iob-nmea-History-chart”、“iob-nmea-autopilot”、“iob-nmea-ais-radar”、“iob-nmea-anchor-position”、“iob-nmea-instrument”、“iob-nmea-compass” 和 “iob-nmea-ruds” 用于 Aura 和其他主机 (`common.webComponents`)\n现在，锚点位置控件的开关会武装锚表，而不是显示警报，这会将警报圈变成红色；“乐器” 小部件在中文中不再是乐器\n可以为锚点位置控件指定链的长度和摆动圈的下降深度；其设置显示正确的标签和帮助文本\n锚点位置控件可使用所有语言，在未选择锚点位置时显示锚点警报的锚点，并从历史记录中加载轨迹以获取自己的 GNSS 位置；风和自动驾驶控件的 “分割视图” 和 “航向修剪” 设置已翻译成所有语言"
-      },
-      "3.0.2": {
-        "en": "Deleted the states without object at the start, e.g. the AIS data of old vessels left by versions before 1.0.0 (needs js-controller 7.2.3 or newer)",
-        "de": "Hat am Anfang die Zustände ohne Objekt gelöscht, z. B. die AIS-Daten alter Schiffe vor 1.0.0 (benötigt JS-Controller 7.2.3 oder neuer)",
-        "ru": "Удалены состояния без объектов в начале, например данные AIS старых судов, оставленных версиями до 1.0.0 (требуется js-controller 7.2.3 или новее)",
-        "pt": "Excluiu os estados sem objeto no início, por exemplo, os dados AIS de navios antigos anteriores à 1.0.0 (requer js-controller 7.2.3 ou superior)",
-        "nl": "In het begin de staten zonder object verwijderd, bijvoorbeeld de AIS-gegevens van oude schepen die zijn achtergelaten door versies vóór 1.0.0 (hiervoor is js-controller 7.2.3 of nieuwer nodig)",
-        "fr": "J'ai supprimé les états sans objet au début, par exemple les données AIS des anciens navires avant la 1.0.0 (nécessite JS-Controller 7.2.3 ou plus récent)",
-        "it": "Eliminato gli stati senza oggetto all'inizio, ad es. i dati AIS delle vecchie navi prima della 1.0.0 (richiede js-controller 7.2.3 o più recente)",
-        "es": "Eliminó los estados sin objeto al principio, por ejemplo, los datos AIS de barcos antiguos de versiones anteriores a la 1.0.0 (necesita js-controller 7.2.3 o superior)",
-        "pl": "Usunięto stany bez obiektu na początku, np. dane AIS starych statków pozostawione przez wersje przed 1.0.0 (wymaga js-controller 7.2.3 lub nowszego)",
-        "uk": "Видалені стани без об'єкта на початку, наприклад дані AIS старих суден, залишених версіями до 1.0.0 (потрібен js-контролер 7.2.3 або новіші)",
-        "zh-cn": "删除了开始时没有对象的状态，例如 1.0.0 之前版本留下的旧船只的 AIS 数据（需要 js-controller 7.2.3 或更高版本）"
       }
     },
     "titleLang": {
