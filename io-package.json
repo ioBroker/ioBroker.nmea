@@ -5,16 +5,16 @@
     "news": {
       "3.4.1": {
         "en": "devices: the AIS radar widget can be shown as 2×2 tile and over the whole width of the page (one or two rows high; the full width needs devices >= 4.4.3)",
-        "de": "Geräte: Das AIS-Radar-Widget kann als 2×2-Kachel und über die gesamte Seitenbreite angezeigt werden (ein oder zwei Zeilen hoch; Geräte >= 4.4.3)",
-        "ru": "устройства: виджет радара AIS может отображаться в виде плитки размером 2 × 2 по всей ширине страницы (высота одной или двух строк; для полной ширины нужны устройства >= 4.4.3)",
-        "pt": "o widget de radar AIS pode ser exibido em 2 × 2 em toda a largura da página (uma ou duas linhas; toda a largura precisa de dispositivos >= 4.4.3)",
-        "nl": "apparaten: de AIS-radarwidget kan worden weergegeven als een tegel van 2 × 2 en over de hele breedte van de pagina (een of twee rijen hoog; voor de volledige breedte zijn apparaten nodig >= 4.4.3)",
-        "fr": "appareils : le widget radar AIS peut être affiché en mosaïque 2 × 2 sur toute la largeur de la page (une ou deux lignes ; appareils >= 4.4.3)",
-        "it": "dispositivi: il widget radar AIS può essere mostrato come riquadro 2×2 su tutta la pagina (una o due righe; richiede dispositivi >= 4.4.3)",
-        "es": "dispositivos: el widget de radar AIS puede mostrarse en mosaicos de 2 × 2 y en toda la página (una o dos filas de alto; todo el ancho necesita dispositivos >= 4.4.3)",
-        "pl": "urządzenia: widżet radaru AIS może być wyświetlany jako kafelek 2×2 i na całej szerokości strony (wysokość jednego lub dwóch rzędów; pełna szerokość wymaga urządzeń >= 4.4.3)",
-        "uk": "пристрої: віджет радара AIS може бути показаний як плитка 2 × 2 і по всій ширині сторінки (висота одного або двох рядків; для повної ширини потрібні пристрої> = 4.4.3)",
-        "zh-cn": "设备：AIS 雷达控件可以显示为 2×2 图块，并覆盖页面的整个宽度（高一两行；全宽需要设备 >= 4.4.3）"
+        "de": "devices: Das Widget „AIS-Radar“ kann als 2×2-Kachel und über die ganze Breite der Seite angezeigt werden (eine oder zwei Reihen hoch; die volle Breite braucht devices >= 4.4.3)",
+        "ru": "devices: виджет «AIS-радар» можно показывать плиткой 2×2 и на всю ширину страницы (высотой в один или два ряда; для полной ширины нужен devices >= 4.4.3)",
+        "pt": "devices: o widget do radar AIS pode ser mostrado como bloco 2×2 e em toda a largura da página (uma ou duas linhas de altura; a largura total precisa do devices >= 4.4.3)",
+        "nl": "devices: de AIS-radarwidget kan als tegel van 2×2 en over de volle breedte van de pagina worden getoond (een of twee rijen hoog; de volle breedte vereist devices >= 4.4.3)",
+        "fr": "devices : le widget du radar AIS peut être affiché en tuile 2×2 et sur toute la largeur de la page (une ou deux rangées de haut ; la pleine largeur nécessite devices >= 4.4.3)",
+        "it": "devices: il widget del radar AIS può essere mostrato come riquadro 2×2 e su tutta la larghezza della pagina (alto una o due righe; la larghezza intera richiede devices >= 4.4.3)",
+        "es": "devices: el widget del radar AIS puede mostrarse como mosaico de 2×2 y en todo el ancho de la página (de una o dos filas de alto; el ancho completo requiere devices >= 4.4.3)",
+        "pl": "devices: widżet radaru AIS można wyświetlić jako kafelek 2×2 i na całej szerokości strony (wysoki na jeden lub dwa rzędy; pełna szerokość wymaga devices >= 4.4.3)",
+        "uk": "devices: віджет «AIS-радар» можна показувати плиткою 2×2 і на всю ширину сторінки (заввишки в один або два ряди; для повної ширини потрібен devices >= 4.4.3)",
+        "zh-cn": "devices：AIS 雷达小部件可以显示为 2×2 磁贴，也可以占满页面的整个宽度（一行或两行高；整个宽度需要 devices >= 4.4.3）"
       },
       "3.4.0": {
         "en": "admin shows which states the instance uses (message `getStateUsages`): the sources of the simulation, the auxiliary position of the anchor alarm and the chain length of the anchor tracker",
