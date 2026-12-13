@@ -79,236 +79,271 @@ function tempSourceToPath(src: string): string | null {
     }
 }
 
+/** The tank types of NMEA 2000 (canboat's TANK_TYPE) as Signal K names them */
+const TANK_TYPES: Record<string, string> = {
+    Fuel: 'fuel',
+    Water: 'freshWater',
+    'Gray water': 'wasteWater',
+    'Live well': 'liveWell',
+    Oil: 'lubrication',
+    'Black water': 'blackWater',
+};
+
+function tankType(type: unknown): string {
+    if (typeof type !== 'string') {
+        return 'other';
+    }
+    return TANK_TYPES[type] || type.toLowerCase().replace(/[^a-z0-9]/g, '') || 'other';
+}
+
+/**
+ * The PGN mappers read the fields as canboatjs decodes them: by their ids (`speedWaterReferenced`), in the units of
+ * canboat (SI, as Signal K: rad, K, m/s, Pa; percentages and a few others are converted), lookups as their names.
+ */
 const PGN_MAPPERS: Record<number, PgnMapper> = {
     126992: f => {
         // System Time
-        if (typeof f.Date === 'string' && typeof f.Time === 'string') {
-            return [{ path: 'navigation.datetime', value: `${f.Date}T${f.Time}Z` }];
+        // canboat: date "2026.12.13", time "10:13:54.19520"
+        if (typeof f.date === 'string' && typeof f.time === 'string') {
+            return [{ path: 'navigation.datetime', value: `${f.date.replace(/\./g, '-')}T${f.time}Z` }];
         }
         return [];
     },
     127245: f => {
         // Rudder
         const out: { path: string; value: any }[] = [];
-        if (typeof f.Position === 'number') {
-            out.push({ path: 'steering.rudderAngle', value: f.Position });
+        if (typeof f.position === 'number') {
+            out.push({ path: 'steering.rudderAngle', value: f.position });
         }
-        if (typeof f['Angle Order'] === 'number') {
-            out.push({ path: 'steering.rudderAngleTarget', value: f['Angle Order'] });
+        if (typeof f.angleOrder === 'number') {
+            out.push({ path: 'steering.rudderAngleTarget', value: f.angleOrder });
         }
         return out;
     },
     127250: f => {
         // Vessel Heading
         const out: { path: string; value: any }[] = [];
-        const h = f.Heading;
+        const h = f.heading;
         if (typeof h === 'number') {
-            if (f.Reference === 'Magnetic') {
+            if (f.reference === 'Magnetic') {
                 out.push({ path: 'navigation.headingMagnetic', value: h });
-            } else if (f.Reference === 'True') {
+            } else if (f.reference === 'True') {
                 out.push({ path: 'navigation.headingTrue', value: h });
             }
         }
-        if (typeof f.Deviation === 'number') {
-            out.push({ path: 'navigation.magneticDeviation', value: f.Deviation });
+        if (typeof f.deviation === 'number') {
+            out.push({ path: 'navigation.magneticDeviation', value: f.deviation });
         }
-        if (typeof f.Variation === 'number') {
-            out.push({ path: 'navigation.magneticVariation', value: f.Variation });
+        if (typeof f.variation === 'number') {
+            out.push({ path: 'navigation.magneticVariation', value: f.variation });
         }
         return out;
     },
     127251: f => {
-        if (typeof f.Rate === 'number') {
-            return [{ path: 'navigation.rateOfTurn', value: f.Rate }];
+        if (typeof f.rate === 'number') {
+            return [{ path: 'navigation.rateOfTurn', value: f.rate }];
         }
         return [];
     },
     127257: f => {
         // Attitude
         const v: Record<string, number> = {};
-        if (typeof f.Yaw === 'number') {
-            v.yaw = f.Yaw;
+        if (typeof f.yaw === 'number') {
+            v.yaw = f.yaw;
         }
-        if (typeof f.Pitch === 'number') {
-            v.pitch = f.Pitch;
+        if (typeof f.pitch === 'number') {
+            v.pitch = f.pitch;
         }
-        if (typeof f.Roll === 'number') {
-            v.roll = f.Roll;
+        if (typeof f.roll === 'number') {
+            v.roll = f.roll;
         }
         return Object.keys(v).length ? [{ path: 'navigation.attitude', value: v }] : [];
     },
     127488: f => {
         const out: { path: string; value: any }[] = [];
-        const inst = engineInstance(f.Instance);
-        if (typeof f.Speed === 'number') {
+        const inst = engineInstance(f.instance);
+        if (typeof f.speed === 'number') {
             // N2K gives RPM, SignalK spec expects Hz
-            out.push({ path: `propulsion.${inst}.revolutions`, value: f.Speed / 60 });
+            out.push({ path: `propulsion.${inst}.revolutions`, value: f.speed / 60 });
         }
-        if (typeof f['Boost Pressure'] === 'number') {
-            out.push({ path: `propulsion.${inst}.boostPressure`, value: f['Boost Pressure'] });
+        if (typeof f.boostPressure === 'number') {
+            out.push({ path: `propulsion.${inst}.boostPressure`, value: f.boostPressure });
         }
-        if (typeof f['Tilt/Trim'] === 'number') {
-            out.push({ path: `propulsion.${inst}.trim`, value: f['Tilt/Trim'] });
+        if (typeof f.tiltTrim === 'number') {
+            // % → ratio
+            out.push({ path: `propulsion.${inst}.drive.trimState`, value: f.tiltTrim / 100 });
         }
         return out;
     },
     127489: f => {
         const out: { path: string; value: any }[] = [];
-        const inst = engineInstance(f.Instance);
-        if (typeof f['Oil Temperature'] === 'number') {
-            out.push({ path: `propulsion.${inst}.oilTemperature`, value: f['Oil Temperature'] });
+        const inst = engineInstance(f.instance);
+        if (typeof f.oilTemperature === 'number') {
+            out.push({ path: `propulsion.${inst}.oilTemperature`, value: f.oilTemperature });
         }
-        if (typeof f['Oil Pressure'] === 'number') {
-            out.push({ path: `propulsion.${inst}.oilPressure`, value: f['Oil Pressure'] });
+        if (typeof f.oilPressure === 'number') {
+            out.push({ path: `propulsion.${inst}.oilPressure`, value: f.oilPressure });
         }
-        if (typeof f.Temperature === 'number') {
-            out.push({ path: `propulsion.${inst}.temperature`, value: f.Temperature });
+        if (typeof f.temperature === 'number') {
+            out.push({ path: `propulsion.${inst}.temperature`, value: f.temperature });
         }
-        if (typeof f['Alternator Potential'] === 'number') {
-            out.push({ path: `propulsion.${inst}.alternatorVoltage`, value: f['Alternator Potential'] });
+        if (typeof f.alternatorPotential === 'number') {
+            out.push({ path: `propulsion.${inst}.alternatorVoltage`, value: f.alternatorPotential });
         }
-        if (typeof f['Fuel Rate'] === 'number') {
-            out.push({ path: `propulsion.${inst}.fuel.rate`, value: f['Fuel Rate'] });
+        if (typeof f.fuelRate === 'number') {
+            // L/h → m³/s
+            out.push({ path: `propulsion.${inst}.fuel.rate`, value: f.fuelRate / 3_600_000 });
         }
-        if (typeof f['Total Engine hours'] === 'number') {
-            out.push({ path: `propulsion.${inst}.runTime`, value: f['Total Engine hours'] });
+        if (typeof f.totalEngineHours === 'number') {
+            out.push({ path: `propulsion.${inst}.runTime`, value: f.totalEngineHours });
         }
-        if (typeof f['Engine Load'] === 'number') {
-            out.push({ path: `propulsion.${inst}.engineLoad`, value: f['Engine Load'] / 100 });
+        if (typeof f.engineLoad === 'number') {
+            out.push({ path: `propulsion.${inst}.engineLoad`, value: f.engineLoad / 100 });
         }
-        if (typeof f['Engine Torque'] === 'number') {
-            out.push({ path: `propulsion.${inst}.engineTorque`, value: f['Engine Torque'] / 100 });
+        if (typeof f.engineTorque === 'number') {
+            out.push({ path: `propulsion.${inst}.engineTorque`, value: f.engineTorque / 100 });
         }
         return out;
     },
     127505: f => {
         // Fluid Level
         const out: { path: string; value: any }[] = [];
-        const type = typeof f.Type === 'string' ? f.Type.toLowerCase().replace(/[^a-z0-9]/g, '') : 'other';
-        const inst = typeof f.Instance === 'number' ? f.Instance : 0;
-        if (typeof f.Level === 'number') {
-            out.push({ path: `tanks.${type}.${inst}.currentLevel`, value: f.Level / 100 });
+        const type = tankType(f.type);
+        const inst = typeof f.instance === 'number' ? f.instance : 0;
+        if (typeof f.level === 'number') {
+            out.push({ path: `tanks.${type}.${inst}.currentLevel`, value: f.level / 100 });
         }
-        if (typeof f.Capacity === 'number') {
-            out.push({ path: `tanks.${type}.${inst}.capacity`, value: f.Capacity });
+        if (typeof f.capacity === 'number') {
+            // L → m³
+            out.push({ path: `tanks.${type}.${inst}.capacity`, value: f.capacity / 1000 });
         }
         return out;
     },
     127508: f => {
         // Battery Status
         const out: { path: string; value: any }[] = [];
-        const inst = typeof f.Instance === 'number' ? f.Instance : 0;
-        if (typeof f.Voltage === 'number') {
-            out.push({ path: `electrical.batteries.${inst}.voltage`, value: f.Voltage });
+        const inst = typeof f.instance === 'number' ? f.instance : 0;
+        if (typeof f.voltage === 'number') {
+            out.push({ path: `electrical.batteries.${inst}.voltage`, value: f.voltage });
         }
-        if (typeof f.Current === 'number') {
-            out.push({ path: `electrical.batteries.${inst}.current`, value: f.Current });
+        if (typeof f.current === 'number') {
+            out.push({ path: `electrical.batteries.${inst}.current`, value: f.current });
         }
-        if (typeof f.Temperature === 'number') {
-            out.push({ path: `electrical.batteries.${inst}.temperature`, value: f.Temperature });
+        if (typeof f.temperature === 'number') {
+            out.push({ path: `electrical.batteries.${inst}.temperature`, value: f.temperature });
         }
         return out;
     },
     128259: f => {
         const out: { path: string; value: any }[] = [];
-        if (typeof f['Speed Water Referenced'] === 'number') {
-            out.push({ path: 'navigation.speedThroughWater', value: f['Speed Water Referenced'] });
+        if (typeof f.speedWaterReferenced === 'number') {
+            out.push({ path: 'navigation.speedThroughWater', value: f.speedWaterReferenced });
         }
-        if (typeof f['Speed Ground Referenced'] === 'number') {
-            out.push({ path: 'navigation.speedOverGround', value: f['Speed Ground Referenced'] });
+        if (typeof f.speedGroundReferenced === 'number') {
+            out.push({ path: 'navigation.speedOverGround', value: f.speedGroundReferenced });
         }
         return out;
     },
     128267: f => {
         const out: { path: string; value: any }[] = [];
-        if (typeof f.Depth === 'number') {
-            out.push({ path: 'environment.depth.belowTransducer', value: f.Depth });
+        if (typeof f.depth === 'number') {
+            out.push({ path: 'environment.depth.belowTransducer', value: f.depth });
         }
-        if (typeof f.Offset === 'number') {
-            out.push({ path: 'environment.depth.surfaceToTransducer', value: f.Offset });
+        if (typeof f.offset === 'number') {
+            out.push({ path: 'environment.depth.surfaceToTransducer', value: f.offset });
         }
         return out;
     },
     128275: f => {
         const out: { path: string; value: any }[] = [];
-        if (typeof f.Log === 'number') {
-            out.push({ path: 'navigation.log', value: f.Log });
+        if (typeof f.log === 'number') {
+            out.push({ path: 'navigation.log', value: f.log });
         }
-        if (typeof f['Trip Log'] === 'number') {
-            out.push({ path: 'navigation.logTrip', value: f['Trip Log'] });
+        if (typeof f.tripLog === 'number') {
+            out.push({ path: 'navigation.logTrip', value: f.tripLog });
         }
         return out;
     },
     129025: f => {
-        if (typeof f.Latitude === 'number' && typeof f.Longitude === 'number') {
-            return [{ path: 'navigation.position', value: { latitude: f.Latitude, longitude: f.Longitude } }];
+        if (typeof f.latitude === 'number' && typeof f.longitude === 'number') {
+            return [{ path: 'navigation.position', value: { latitude: f.latitude, longitude: f.longitude } }];
         }
         return [];
     },
     129026: f => {
         const out: { path: string; value: any }[] = [];
-        if (typeof f.COG === 'number') {
+        if (typeof f.cog === 'number') {
             const path =
-                f['COG Reference'] === 'Magnetic'
+                f.cogReference === 'Magnetic'
                     ? 'navigation.courseOverGroundMagnetic'
                     : 'navigation.courseOverGroundTrue';
-            out.push({ path, value: f.COG });
+            out.push({ path, value: f.cog });
         }
-        if (typeof f.SOG === 'number') {
-            out.push({ path: 'navigation.speedOverGround', value: f.SOG });
+        if (typeof f.sog === 'number') {
+            out.push({ path: 'navigation.speedOverGround', value: f.sog });
         }
         return out;
     },
     129029: f => {
         const out: { path: string; value: any }[] = [];
-        if (typeof f.Latitude === 'number' && typeof f.Longitude === 'number') {
-            const pos: Record<string, number> = { latitude: f.Latitude, longitude: f.Longitude };
-            if (typeof f.Altitude === 'number') {
-                pos.altitude = f.Altitude;
+        if (typeof f.latitude === 'number' && typeof f.longitude === 'number') {
+            const pos: Record<string, number> = { latitude: f.latitude, longitude: f.longitude };
+            if (typeof f.altitude === 'number') {
+                pos.altitude = f.altitude;
             }
             out.push({ path: 'navigation.position', value: pos });
         }
-        if (typeof f.HDOP === 'number') {
-            out.push({ path: 'navigation.gnss.horizontalDilution', value: f.HDOP });
+        if (typeof f.hdop === 'number') {
+            out.push({ path: 'navigation.gnss.horizontalDilution', value: f.hdop });
         }
-        if (typeof f['Number of SVs'] === 'number') {
-            out.push({ path: 'navigation.gnss.satellites', value: f['Number of SVs'] });
+        if (typeof f.numberOfSvs === 'number') {
+            out.push({ path: 'navigation.gnss.satellites', value: f.numberOfSvs });
         }
-        if (typeof f['GNSS type'] === 'string') {
-            out.push({ path: 'navigation.gnss.type', value: f['GNSS type'] });
+        if (typeof f.gnssType === 'string') {
+            out.push({ path: 'navigation.gnss.type', value: f.gnssType });
         }
-        if (typeof f.Method === 'string') {
-            out.push({ path: 'navigation.gnss.methodQuality', value: f.Method });
+        if (typeof f.method === 'string') {
+            out.push({ path: 'navigation.gnss.methodQuality', value: f.method });
         }
         return out;
     },
     130306: f => {
         const out: { path: string; value: any }[] = [];
-        const angle = typeof f['Wind Angle'] === 'number' ? f['Wind Angle'] : undefined;
-        const speed = typeof f['Wind Speed'] === 'number' ? f['Wind Speed'] : undefined;
-        const ref = typeof f.Reference === 'string' ? f.Reference : '';
-        if (ref.includes('Apparent')) {
+        const angle = typeof f.windAngle === 'number' ? f.windAngle : undefined;
+        const speed = typeof f.windSpeed === 'number' ? f.windSpeed : undefined;
+        // canboat: "Apparent", "True (ground referenced to North)", "Magnetic (ground referenced to Magnetic North)",
+        // "True (boat referenced)", "True (water referenced)"
+        const ref = typeof f.reference === 'string' ? f.reference.toLowerCase() : '';
+        if (ref.includes('apparent')) {
             if (angle !== undefined) {
                 out.push({ path: 'environment.wind.angleApparent', value: angle });
             }
             if (speed !== undefined) {
                 out.push({ path: 'environment.wind.speedApparent', value: speed });
             }
-        } else if (ref.includes('True') && ref.includes('Ground')) {
+        } else if (ref.includes('true') && ref.includes('ground')) {
             if (angle !== undefined) {
                 out.push({ path: 'environment.wind.directionTrue', value: angle });
             }
             if (speed !== undefined) {
                 out.push({ path: 'environment.wind.speedOverGround', value: speed });
             }
-        } else if (ref.includes('True') && ref.includes('Water')) {
+        } else if (ref.includes('true') && ref.includes('water')) {
             if (angle !== undefined) {
                 out.push({ path: 'environment.wind.angleTrueWater', value: angle });
             }
             if (speed !== undefined) {
                 out.push({ path: 'environment.wind.speedTrue', value: speed });
             }
-        } else if (ref.includes('Magnetic')) {
+        } else if (ref.includes('true') && ref.includes('boat')) {
+            // true wind over ground, the angle relative to the bow
+            if (angle !== undefined) {
+                out.push({ path: 'environment.wind.angleTrueGround', value: angle });
+            }
+            if (speed !== undefined) {
+                out.push({ path: 'environment.wind.speedOverGround', value: speed });
+            }
+        } else if (ref.includes('magnetic')) {
             if (angle !== undefined) {
                 out.push({ path: 'environment.wind.directionMagnetic', value: angle });
             }
@@ -320,44 +355,44 @@ const PGN_MAPPERS: Record<number, PgnMapper> = {
     },
     130310: f => {
         const out: { path: string; value: any }[] = [];
-        if (typeof f['Water Temperature'] === 'number') {
-            out.push({ path: 'environment.water.temperature', value: f['Water Temperature'] });
+        if (typeof f.waterTemperature === 'number') {
+            out.push({ path: 'environment.water.temperature', value: f.waterTemperature });
         }
-        if (typeof f['Outside Ambient Air Temperature'] === 'number') {
-            out.push({ path: 'environment.outside.temperature', value: f['Outside Ambient Air Temperature'] });
+        if (typeof f.outsideAmbientAirTemperature === 'number') {
+            out.push({ path: 'environment.outside.temperature', value: f.outsideAmbientAirTemperature });
         }
-        if (typeof f['Atmospheric Pressure'] === 'number') {
-            out.push({ path: 'environment.outside.pressure', value: f['Atmospheric Pressure'] });
+        if (typeof f.atmosphericPressure === 'number') {
+            out.push({ path: 'environment.outside.pressure', value: f.atmosphericPressure });
         }
         return out;
     },
     130311: f => {
         const out: { path: string; value: any }[] = [];
-        const ts = typeof f['Temperature Source'] === 'string' ? f['Temperature Source'] : '';
-        const temp = typeof f.Temperature === 'number' ? f.Temperature : undefined;
+        const ts = typeof f.temperatureSource === 'string' ? f.temperatureSource : '';
+        const temp = typeof f.temperature === 'number' ? f.temperature : undefined;
         if (temp !== undefined) {
             const p = tempSourceToPath(ts);
             if (p) {
                 out.push({ path: p, value: temp });
             }
         }
-        const hs = typeof f['Humidity Source'] === 'string' ? f['Humidity Source'] : '';
-        const hum = typeof f.Humidity === 'number' ? f.Humidity : undefined;
+        const hs = typeof f.humiditySource === 'string' ? f.humiditySource : '';
+        const hum = typeof f.humidity === 'number' ? f.humidity : undefined;
         if (hum !== undefined) {
             out.push({
-                path: hs === 'Inside' ? 'environment.inside.humidity' : 'environment.outside.humidity',
+                path: hs === 'Inside' ? 'environment.inside.relativeHumidity' : 'environment.outside.relativeHumidity',
                 value: hum / 100,
             });
         }
-        if (typeof f['Atmospheric Pressure'] === 'number') {
-            out.push({ path: 'environment.outside.pressure', value: f['Atmospheric Pressure'] });
+        if (typeof f.atmosphericPressure === 'number') {
+            out.push({ path: 'environment.outside.pressure', value: f.atmosphericPressure });
         }
         return out;
     },
     130312: f => {
         const out: { path: string; value: any }[] = [];
-        const src = typeof f.Source === 'string' ? f.Source : '';
-        const temp = typeof f['Actual Temperature'] === 'number' ? f['Actual Temperature'] : undefined;
+        const src = typeof f.source === 'string' ? f.source : '';
+        const temp = typeof f.actualTemperature === 'number' ? f.actualTemperature : undefined;
         if (temp !== undefined) {
             const p = tempSourceToPath(src);
             if (p) {
@@ -367,24 +402,24 @@ const PGN_MAPPERS: Record<number, PgnMapper> = {
         return out;
     },
     130313: f => {
-        const hum = typeof f['Actual Humidity'] === 'number' ? f['Actual Humidity'] : undefined;
+        const hum = typeof f.actualHumidity === 'number' ? f.actualHumidity : undefined;
         if (hum === undefined) {
             return [];
         }
-        const src = typeof f.Source === 'string' ? f.Source : '';
+        const src = typeof f.source === 'string' ? f.source : '';
         return [
             {
-                path: src === 'Inside' ? 'environment.inside.humidity' : 'environment.outside.humidity',
+                path: src === 'Inside' ? 'environment.inside.relativeHumidity' : 'environment.outside.relativeHumidity',
                 value: hum / 100,
             },
         ];
     },
     130314: f => {
-        const p = typeof f.Pressure === 'number' ? f.Pressure : undefined;
+        const p = typeof f.pressure === 'number' ? f.pressure : undefined;
         if (p === undefined) {
             return [];
         }
-        const src = typeof f.Source === 'string' ? f.Source : '';
+        const src = typeof f.source === 'string' ? f.source : '';
         return [
             {
                 path: src === 'Atmospheric' ? 'environment.outside.pressure' : 'environment.misc.pressure',
@@ -395,56 +430,70 @@ const PGN_MAPPERS: Record<number, PgnMapper> = {
     // AIS Class A Position Report
     129038: f => {
         const out: { path: string; value: any; context?: string }[] = [];
-        const mmsi = f['User ID'];
+        const mmsi = f.userId;
         if (!mmsi) {
             return [];
         }
         const context = `vessels.urn:mrn:imo:mmsi:${mmsi}`;
-        if (typeof f.Latitude === 'number' && typeof f.Longitude === 'number') {
+        if (typeof f.latitude === 'number' && typeof f.longitude === 'number') {
             out.push({
                 context,
                 path: 'navigation.position',
-                value: { latitude: f.Latitude, longitude: f.Longitude },
+                value: { latitude: f.latitude, longitude: f.longitude },
             });
         }
-        if (typeof f.COG === 'number') {
-            out.push({ context, path: 'navigation.courseOverGroundTrue', value: f.COG });
+        if (typeof f.cog === 'number') {
+            out.push({ context, path: 'navigation.courseOverGroundTrue', value: f.cog });
         }
-        if (typeof f.SOG === 'number') {
-            out.push({ context, path: 'navigation.speedOverGround', value: f.SOG });
+        if (typeof f.sog === 'number') {
+            out.push({ context, path: 'navigation.speedOverGround', value: f.sog });
         }
-        if (typeof f.Heading === 'number') {
-            out.push({ context, path: 'navigation.headingTrue', value: f.Heading });
+        if (typeof f.heading === 'number') {
+            out.push({ context, path: 'navigation.headingTrue', value: f.heading });
         }
-        if (typeof f['Rate of Turn'] === 'number') {
-            out.push({ context, path: 'navigation.rateOfTurn', value: f['Rate of Turn'] });
+        if (typeof f.rateOfTurn === 'number') {
+            out.push({ context, path: 'navigation.rateOfTurn', value: f.rateOfTurn });
         }
         return out;
     },
     // AIS Class B Position Report
     129039: f => {
         const out: { path: string; value: any; context?: string }[] = [];
-        const mmsi = f['User ID'];
+        const mmsi = f.userId;
         if (!mmsi) {
             return [];
         }
         const context = `vessels.urn:mrn:imo:mmsi:${mmsi}`;
-        if (typeof f.Latitude === 'number' && typeof f.Longitude === 'number') {
+        if (typeof f.latitude === 'number' && typeof f.longitude === 'number') {
             out.push({
                 context,
                 path: 'navigation.position',
-                value: { latitude: f.Latitude, longitude: f.Longitude },
+                value: { latitude: f.latitude, longitude: f.longitude },
             });
         }
-        if (typeof f.COG === 'number') {
-            out.push({ context, path: 'navigation.courseOverGroundTrue', value: f.COG });
+        if (typeof f.cog === 'number') {
+            out.push({ context, path: 'navigation.courseOverGroundTrue', value: f.cog });
         }
-        if (typeof f.SOG === 'number') {
-            out.push({ context, path: 'navigation.speedOverGround', value: f.SOG });
+        if (typeof f.sog === 'number') {
+            out.push({ context, path: 'navigation.speedOverGround', value: f.sog });
         }
         return out;
     },
 };
+
+/**
+ * The Signal K values of a decoded PGN
+ *
+ * @param pgn the PGN as canboatjs decodes it
+ * @returns path, value and, for other vessels (AIS), the context
+ */
+export function signalKValues(pgn: PGN): ReturnType<PgnMapper> {
+    const mapper = pgn?.pgn ? PGN_MAPPERS[pgn.pgn] : undefined;
+    if (!mapper || !pgn.fields) {
+        return [];
+    }
+    return mapper(pgn.fields as Record<string, any>, pgn.src);
+}
 
 // Writeable SignalK paths — translate into adapter state writes (existing handlers map them to PGNs).
 // For autopilot, the adapter already exposes writeable states autoPilot.* wired to the active autopilot driver.
@@ -591,13 +640,8 @@ export class SignalKServer {
         if (!pgn?.pgn || !pgn.fields) {
             return;
         }
-        const mapper = PGN_MAPPERS[pgn.pgn];
-        if (!mapper) {
-            return;
-        }
-        const fields = pgn.fields as Record<string, any>;
         const src = pgn.src;
-        const items = mapper(fields, src);
+        const items = signalKValues(pgn);
         if (!items.length) {
             return;
         }
@@ -857,10 +901,11 @@ export class SignalKServer {
         if (path === 'environment.water.temperature') {
             return this.buildTemperaturePgn(value, 'Sea Temperature');
         }
-        if (path === 'environment.outside.humidity') {
+        // relativeHumidity is the path of the Signal K specification; humidity as before
+        if (path === 'environment.outside.relativeHumidity' || path === 'environment.outside.humidity') {
             return this.buildHumidityPgn(value * 100, 'Outside');
         }
-        if (path === 'environment.inside.humidity') {
+        if (path === 'environment.inside.relativeHumidity' || path === 'environment.inside.humidity') {
             return this.buildHumidityPgn(value * 100, 'Inside');
         }
         if (path === 'environment.outside.pressure') {
