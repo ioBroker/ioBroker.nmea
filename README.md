@@ -143,7 +143,7 @@ NMEA 2000 decoding by [canboatjs](https://github.com/canboat/canboatjs), using t
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 3.4.1 (2026-12-13)
 - (@GermanBluefox) devices: the AIS radar widget can be shown as 2×2 tile and over the whole width of the page (one or two rows high; the full width needs devices >= 4.4.3)
 
 ### 3.4.0 (2026-12-13)
@@ -161,10 +161,6 @@ NMEA 2000 decoding by [canboatjs](https://github.com/canboat/canboatjs), using t
 - (@GermanBluefox) Updated the packages
 - (@GermanBluefox) Added state `mediaPlayer.unreachable` with role `indicator.maintenance.unreach` for the Fusion media player (#444)
 - (@GermanBluefox) The Raymarine PGNs 130934/130935 (AIS Class B static data, the same as 129809/129810) and 65396 (AIS transmitter status) are decoded and no longer cause warnings; they get no states
-
-### 3.2.0 (2026-12-05)
-- (@GermanBluefox) Added the short form of the web component manifests (tag, name, icon, size) to `common.webComponents`, so that hosts like Aura can list the components before the adapter is installed; the build writes it with `iob-web-components sync-io-package`
-- (@GermanBluefox) The used serial port of the NGT-1, the UDP port of the YDEN and the port of the SignalK server are reported to js-controller 8, which warns when a port is used twice
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

@@ -1,4 +1,8 @@
 # Older changes
+## 3.2.0 (2026-12-05)
+- (@GermanBluefox) Added the short form of the web component manifests (tag, name, icon, size) to `common.webComponents`, so that hosts like Aura can list the components before the adapter is installed; the build writes it with `iob-web-components sync-io-package`
+- (@GermanBluefox) The used serial port of the NGT-1, the UDP port of the YDEN and the port of the SignalK server are reported to js-controller 8, which warns when a port is used twice
+
 ## 3.1.1 (2026-11-09)
 - (@GermanBluefox) Web components: the heading of the wind display no longer covers a compass label, and the label of the outer ring of the AIS radar no longer sits on the "N"
 
