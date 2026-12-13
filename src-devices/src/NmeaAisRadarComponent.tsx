@@ -31,6 +31,7 @@ import type {
     DialogContentProps,
     ToggleButtonProps,
     ToggleButtonGroupProps,
+    Theme,
 } from '@mui/material';
 import type { ConfigItemPanel, ConfigItemTabs } from '@iobroker/dm-utils';
 // Leaflet renders the chart base layer behind the SVG overlay. Imported as a side effect
@@ -174,6 +175,30 @@ const RING_FRACTIONS = [0.25, 0.5, 0.75, 1.0];
 // square) plus a small safety margin against tile-edge artefacts.
 const MAP_OVERSIZE_FACTOR = 1.45;
 
+/** An outline of a tile size for the size options, as the host draws them */
+function sizeIcon(width: number, height: number, arrows?: boolean): string {
+    const arrowPath = arrows
+        ? `<path d="M8 ${height / 2 + 1}h${width - 16}M12 ${height / 2 - 2}l-4 3 4 3M${width - 12} ${height / 2 - 2}l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`
+        : '';
+    return `data:image/svg+xml,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width + 2}" height="${height + 2}" viewBox="0 0 ${width + 2} ${height + 2}"><rect x="1" y="1" width="${width}" height="${height}" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>${arrowPath}</svg>`,
+    )}`;
+}
+
+/**
+ * The sizes of the tile. The host (devices) offers 1×1, 2×1 and 2×½ to every plugin; the radar also fills a square
+ * 2×2 tile and the whole width of the grid, one or two rows high (`renderHuge`, `renderFull`; devices >= 4.4.3 for
+ * the full width).
+ */
+const SIZE_OPTIONS: { value: string; label: string; icon: string }[] = [
+    { value: '1x1', label: '1×1', icon: sizeIcon(16, 16) },
+    { value: '2x1', label: '2×1', icon: sizeIcon(30, 16) },
+    { value: '2x0.5', label: '2×½', icon: sizeIcon(30, 10) },
+    { value: '2x2', label: '2×2', icon: sizeIcon(30, 30) },
+    { value: 'fullx1', label: '↔×1', icon: sizeIcon(44, 16, true) },
+    { value: 'fullx2', label: '↔×2', icon: sizeIcon(44, 30, true) },
+];
+
 /** AIS class lookup. The state-channel name encodes the source PGN, which maps to the type. */
 function classifyAisChannel(channelId: string): AisTarget['cls'] {
     if (channelId.includes('aisAidsToNavigation')) {
@@ -310,6 +335,16 @@ export class NmeaAisRadarComponent extends WidgetGeneric<AisRadarComponentState,
             schema: {
                 type: 'panel',
                 items: {
+                    // replaces the size of the host, to also offer 2×2 and the full width
+                    size: {
+                        type: 'select',
+                        label: 'wm_Size',
+                        options: SIZE_OPTIONS,
+                        default: '1x1',
+                        format: 'radio',
+                        horizontal: true,
+                        noTranslation: true,
+                    },
                     instance: {
                         type: 'instance',
                         adapter: 'nmea',
@@ -1304,15 +1339,59 @@ export class NmeaAisRadarComponent extends WidgetGeneric<AisRadarComponentState,
     }
 
     renderWideTall(): React.JSX.Element {
+        return this.renderLargeTile('widetall');
+    }
+
+    /** Square 2×2 tile: the radar at four times the area of the 1×1 tile */
+    renderHuge(): React.JSX.Element {
+        return this.renderLargeTile('huge');
+    }
+
+    /**
+     * Tile over the whole width of the grid (`fullx1`, `fullx2`; devices >= 4.4.3). The host gives the cell the height
+     * of one or two rows; the radar circle sits in the middle, the chart fills the rest.
+     *
+     * @param rows height in rows
+     */
+    renderFull(rows: 0.5 | 1 | 2): React.JSX.Element {
+        return this.renderLargeTile(rows === 2 ? 'full2' : 'full1');
+    }
+
+    /** The style of the outer box of a large tile, from the host where it has one */
+    private static getLargeTileStyle(
+        theme: Theme,
+        variant: 'widetall' | 'huge' | 'full1' | 'full2',
+    ): React.CSSProperties {
+        if (variant === 'widetall') {
+            return WidgetGeneric.getStyleWideTall(theme);
+        }
+        if (variant === 'huge') {
+            // getStyleHuge is in the WidgetGeneric of the host, not yet in the types of @iobroker/dm-widgets
+            const getStyleHuge = (WidgetGeneric as unknown as { getStyleHuge?: (t: Theme) => React.CSSProperties })
+                .getStyleHuge;
+            return getStyleHuge
+                ? getStyleHuge(theme)
+                : { ...WidgetGeneric.getStyleCompact(theme), gridColumn: 'span 2', gridRow: 'span 2' };
+        }
+        // a full-width tile fills the height of the cell that the host sizes for it
+        return { ...WidgetGeneric.getStyleCompact(theme), height: '100%' };
+    }
+
+    /**
+     * 2×1, 2×2 and full-width tile: the radar with the chart over the whole tile. The 2×1 tile is twice as wide as
+     * high, the 2×2 one square; a full-width tile takes the height of its cell.
+     */
+    private renderLargeTile(variant: 'widetall' | 'huge' | 'full1' | 'full2'): React.JSX.Element {
         const isActive = this.isTileActive();
         const accent = this.getAccentColor();
         const settingsButton = this.renderSettingsButton();
         const indicators = this.renderIndicators(settingsButton);
+        const full = variant === 'full1' || variant === 'full2';
         return (
             <Box
                 id={String(this.props.widget.id)}
                 className={this.getWidgetClass()}
-                sx={theme => WidgetGeneric.getStyleWideTall(theme)}
+                sx={theme => NmeaAisRadarComponent.getLargeTileStyle(theme, variant)}
             >
                 <Box
                     onClick={() => this.setState({ dialogOpen: true } as AisRadarComponentState)}
@@ -1320,10 +1399,11 @@ export class NmeaAisRadarComponent extends WidgetGeneric<AisRadarComponentState,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        width: '100%',
-                        aspectRatio: '2',
                         overflow: 'hidden',
                         cursor: 'pointer',
+                        ...(full
+                            ? { position: 'absolute', inset: 0 }
+                            : { width: '100%', aspectRatio: variant === 'huge' ? '1' : '2' }),
                         ...(getTileStyles(theme, isActive, accent) as any),
                         padding: isNeumorphicTheme(theme) ? '8px' : '12px',
                     })}
@@ -1340,10 +1420,9 @@ export class NmeaAisRadarComponent extends WidgetGeneric<AisRadarComponentState,
                     >
                         {indicators}
                     </div>
-                    {/* WideTall radar: drop the aspectRatio constraint so the map uses the full
-                        2×1 tile area; the radar circle stays centred via the SVG's
-                        preserveAspectRatio=meet. */}
-                    <Box sx={{ width: '100%', height: '100%' }}>{this.renderRadar('100%', 'widetall')}</Box>
+                    {/* The map uses the whole tile area; the radar circle stays centred via the
+                        SVG's preserveAspectRatio=meet. Every variant has its own Leaflet map. */}
+                    <Box sx={{ width: '100%', height: '100%' }}>{this.renderRadar('100%', variant)}</Box>
                 </Box>
             </Box>
         );
