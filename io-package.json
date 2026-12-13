@@ -134,6 +134,9 @@
     "declareUsedResources": true,
     "compact": true,
     "messagebox": true,
+    "supportedMessages": {
+      "stateUsages": true
+    },
     "readme": "https://github.com/ioBroker/ioBroker.nmea/blob/master/README.md",
     "loglevel": "info",
     "icon": "nmea.png",

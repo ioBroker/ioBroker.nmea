@@ -45,6 +45,7 @@ import { AnchorAlarm } from './lib/anchorAlarm';
 import { AnchorTracker } from './lib/anchorTracker';
 import { PGNS_WITHOUT_STATES, registerRaymarinePgns } from './lib/raymarinePgns';
 import { dropImplausibleFields } from './lib/plausibility';
+import { answerStateUsages, StateUsageCache } from './lib/stateUsages';
 
 const pgnPath = require.resolve('@canboat/ts-pgns').replace(/\\/g, '/').split('/');
 pgnPath.pop();
@@ -177,6 +178,8 @@ export class NmeaAdapter extends Adapter {
     private fusion: Fusion | null = null;
 
     private simulationsValues: Record<string, number | null> = {};
+    /** The foreign states the settings name, for `getStateUsages`; built once per language */
+    private stateUsages: StateUsageCache | null = null;
 
     /** Lower-cased `common.unit` of each simulated source state, cached on first read. */
     private simulationsUnits: Record<string, string> = {};
@@ -1967,6 +1970,21 @@ export class NmeaAdapter extends Adapter {
                     }
                 }
 
+                break;
+
+            case 'getStateUsages':
+                // admin asks which states the instance uses (common.supportedMessages.stateUsages): without ids for
+                // all of them whenever its object browser opens
+                if (obj.callback) {
+                    this.stateUsages ||= new StateUsageCache(this.config, this.namespace);
+                    const usages = this.stateUsages;
+                    this.sendTo(
+                        obj.from,
+                        obj.command,
+                        answerStateUsages(obj.message, lang => usages.get(lang)),
+                        obj.callback,
+                    );
+                }
                 break;
 
             default:

@@ -15,6 +15,32 @@ const runningMode = require('../io-package.json').common.mode;
 const ORPHAN_ID = `${adapterShortName}.0.aisClassAPositionReport.211000001`;
 const VESSEL_ID = `${adapterShortName}.0.aisClassAPositionReport.211000002`;
 
+// the foreign states of the settings, which getStateUsages must name
+const CHAIN_ID = '0_userdata.0.anchor.chain';
+const TEMPERATURE_ID = '0_userdata.0.outside.temperature';
+
+let sendToID = 1;
+
+function sendTo(target, command, message, callback) {
+    onStateChanged = (id, state) => {
+        if (id === 'messagebox.system.adapter.test.0') {
+            callback(state.message);
+        }
+    };
+
+    states.pushMessage(`system.adapter.${target}`, {
+        command,
+        message,
+        from: 'system.adapter.test.0',
+        callback: {
+            message,
+            id: sendToID++,
+            ack: false,
+            time: Date.now(),
+        },
+    });
+}
+
 function checkConnectionOfAdapter(cb, counter) {
     counter = counter || 0;
     console.log(`Try check #${counter}`);
@@ -43,7 +69,9 @@ describe(`Test ${adapterShortName} adapter`, function () {
             config.common.enabled = true;
             config.common.loglevel = 'debug';
 
-            //config.native.dbtype   = 'sqlite';
+            config.native.chainLength = CHAIN_ID;
+            config.native.simulationEnabled = false;
+            config.native.simulate = [{ oid: TEMPERATURE_ID, type: 'temperature', subType: 'Outside Temperature' }];
 
             await setup.setAdapterConfig(config.common, config.native);
 
@@ -104,6 +132,26 @@ describe(`Test ${adapterShortName} adapter`, function () {
         }
         expect(await getState(ORPHAN_ID)).to.be.null;
         expect(await getState(VESSEL_ID)).to.be.an('object');
+    });
+
+    it(`Test ${adapterShortName} adapter: Names the states of its settings (getStateUsages)`, function (done) {
+        this.timeout(10000);
+        states.subscribeMessage('system.adapter.test.0');
+        sendTo(`${adapterShortName}.0`, 'getStateUsages', { lang: 'de' }, result => {
+            expect(result.version).to.equal(1);
+            expect(result.error).to.be.undefined;
+            const byId = Object.fromEntries(result.usages.map(usage => [usage.id, usage]));
+            expect(byId[CHAIN_ID].access).to.deep.equal(['read', 'write', 'trigger']);
+            expect(byId[CHAIN_ID].where).to.deep.equal(['Anker', 'State der Kettenlänge']);
+            expect(byId[CHAIN_ID].link).to.equal(`#tab-instances/config/system.adapter.${adapterShortName}.0`);
+            expect(byId[TEMPERATURE_ID].active).to.equal(false);
+
+            sendTo(`${adapterShortName}.0`, 'getStateUsages', { ids: [TEMPERATURE_ID] }, only => {
+                expect(only.usages.map(usage => usage.id)).to.deep.equal([TEMPERATURE_ID]);
+                expect(only.usages[0].where).to.deep.equal(['Simulation', 'Source 1 (Outside Temperature)']);
+                done();
+            });
+        });
     });
 
     /*

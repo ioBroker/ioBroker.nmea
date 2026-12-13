@@ -129,6 +129,13 @@ Besides the vis-2 widgets and the devices widgets, the adapter offers web compon
 
 The sources are in `src-webcomponents/`; `npm run build:wc` builds them.
 
+## Used states
+admin asks every instance with the message `getStateUsages` which states it uses and shows it in the object browser
+(tab "Usage") and before an object is deleted. nmea names the foreign states of its settings: the sources of the
+simulation (read; not active while the simulation is off), the auxiliary position of the anchor alarm (read, its
+change is checked against the alarm radius) and the chain length of the anchor tracker (read, its change records the
+drop and the bottom position; set to 0 when the boat moves with the chain out).
+
 ## Acknowledgements
 NMEA 2000 decoding by [canboatjs](https://github.com/canboat/canboatjs), using the [CANboat](https://github.com/canboat/canboat) PGN database (Apache License 2.0).
 
@@ -136,6 +143,9 @@ NMEA 2000 decoding by [canboatjs](https://github.com/canboat/canboatjs), using t
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+- (@GermanBluefox) admin shows which states the instance uses (message `getStateUsages`): the sources of the simulation, the auxiliary position of the anchor alarm and the chain length of the anchor tracker
+
 ### 3.3.2 (2026-12-13)
 - (@GermanBluefox) Signal K: the values of the NMEA 2000 PGNs reach the Signal K server again. The mappers read the fields by their canboat names (`Speed Water Referenced`), but canboatjs delivers them by their ids (`speedWaterReferenced`), so no PGN gave a value. Also fixed: the wind with the references "True (ground referenced to North)", "True (water referenced)" and "True (boat referenced)" (now `angleTrueGround`), the date as ISO date, the fuel rate in m³/s, the tank capacity in m³, the tank types with the names of Signal K (`freshWater`, `wasteWater`, ...), the humidity as `relativeHumidity` and the trim as ratio in `drive.trimState`
 
