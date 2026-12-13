@@ -5,16 +5,16 @@
     "news": {
       "3.4.0": {
         "en": "admin shows which states the instance uses (message `getStateUsages`): the sources of the simulation, the auxiliary position of the anchor alarm and the chain length of the anchor tracker",
-        "de": "Admin zeigt, welche Staaten die Instanz verwendet (Meldung `getStateUsages`): Quellen der Simulation, Hilfsposition des Ankeralarms und Kettenlänge des Ankertrackers",
-        "ru": "admin показывает, какие состояния использует экземпляр (сообщение `getStateUsages`): источники моделирования, вспомогательное положение якорной сигнализации и длину цепочки якорного трекера",
-        "pt": "admin mostra quais estados a instância usa (mensagem `getStateUsages`): as fontes da simulação, a posição auxiliar do alarme âncora e o comprimento da cadeia",
-        "nl": "admin laat zien welke staten de instantie gebruikt (bericht `GetStateUs`): de bronnen van de simulatie, de hulppositie van het ankeralarm en de kettinglengte van de ankertracker",
-        "fr": "admin indique les états utilisés par l'instance (message « GetStateUsages ») : les sources de la simulation, la position auxiliaire de l'alarme et la longueur de la chaîne du détecteur",
-        "it": "admin mostra quali stati utilizza l'istanza (messaggio `getStateUsages`): le fonti della simulazione, la posizione ausiliaria dell'ancoraggio e la lunghezza della catena",
-        "es": "admin muestra los estados que utiliza la instancia (mensaje `GetStateUsages`): las fuentes de la simulación, la posición auxiliar de la alarma de anclaje y la longitud de la cadena del rastreador",
-        "pl": "admin pokazuje, jakich stanów używa instancja (komunikat `GetStateUsages`): źródła symulacji, położenie pomocnicze alarmu kotwicy i długość łańcucha śledzenia kotwicy",
-        "uk": "admin показує, які стани використовує екземпляр (повідомлення `getStateUsages`): джерела моделювання, допоміжне положення анкерної сигналізації та довжину ланцюга анкера трекера",
-        "zh-cn": "管理员显示实例使用了哪些状态（消息 `getStateUsages`）：模拟来源、锚点警报的辅助位置和锚跟踪器的链长"
+        "de": "admin zeigt, welche Datenpunkte die Instanz nutzt (Nachricht `getStateUsages`): die Quellen der Simulation, die Hilfsposition des Ankeralarms und die Kettenlänge des Anker-Trackers",
+        "ru": "admin показывает, какие состояния использует экземпляр (сообщение `getStateUsages`): источники имитации, вспомогательную позицию якорной тревоги и длину цепи трекера якоря",
+        "pt": "o admin mostra que estados a instância usa (mensagem `getStateUsages`): as fontes da simulação, a posição auxiliar do alarme da âncora e o comprimento da corrente do rastreador da âncora",
+        "nl": "admin toont welke states de instantie gebruikt (bericht `getStateUsages`): de bronnen van de simulatie, de hulppositie van het ankeralarm en de kettinglengte van de ankertracker",
+        "fr": "admin indique les états utilisés par l'instance (message `getStateUsages`) : les sources de la simulation, la position auxiliaire de l'alarme d'ancre et la longueur de chaîne du suivi de l'ancre",
+        "it": "admin mostra quali stati usa l'istanza (messaggio `getStateUsages`): le sorgenti della simulazione, la posizione ausiliaria dell'allarme àncora e la lunghezza della catena del tracker dell'àncora",
+        "es": "admin muestra qué estados usa la instancia (mensaje `getStateUsages`): las fuentes de la simulación, la posición auxiliar de la alarma de fondeo y la longitud de cadena del seguimiento del ancla",
+        "pl": "admin pokazuje, których stanów używa instancja (komunikat `getStateUsages`): źródła symulacji, pozycję pomocniczą alarmu kotwicznego i długość łańcucha trackera kotwicy",
+        "uk": "admin показує, які стани використовує екземпляр (повідомлення `getStateUsages`): джерела імітації, допоміжну позицію якірної тривоги та довжину ланцюга трекера якоря",
+        "zh-cn": "admin 显示实例使用了哪些状态（消息 `getStateUsages`）：模拟的数据源、锚报警的辅助位置以及锚跟踪器的锚链长度"
       },
       "3.3.2": {
         "en": "Signal K: the values of the NMEA 2000 PGNs reach the Signal K server again. The mappers read the fields by their canboat names (`Speed Water Referenced`), but canboatjs delivers them by their ids (`speedWaterReferenced`), so no PGN gave a value. Also fixed: the wind with the references \"True (ground referenced to North)\", \"True (water referenced)\" and \"True (boat referenced)\" (now `angleTrueGround`), the date as ISO date, the fuel rate in m³/s, the tank capacity in m³, the tank types with the names of Signal K (`freshWater`, `wasteWater`, ...), the humidity as `relativeHumidity` and the trim as ratio in `drive.trimState`",
