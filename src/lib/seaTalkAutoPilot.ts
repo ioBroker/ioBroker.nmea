@@ -164,7 +164,9 @@ export default class SeaTalkAutoPilot extends AutoPilot {
                 } else if ((state.val as string).toLowerCase().includes('track')) {
                     mode = 'Track';
                 }
-                if (this.currentMode !== mode) {
+                // A mode command sets currentMode already, so the report of the same mode confirms it
+                if (this.currentMode !== mode || this.modeToConfirm) {
+                    this.modeToConfirm = false;
                     this.currentMode = mode;
                     if (mode === 'Auto') {
                         void this.adapter.setState('autoPilot.state', 1, true); // Auto
@@ -179,7 +181,8 @@ export default class SeaTalkAutoPilot extends AutoPilot {
                     }
                 }
             } else if (id.endsWith('seatalk1PilotMode.pilotMode') && state.ack) {
-                if (this.currentMode !== state.val) {
+                if (this.currentMode !== state.val || this.modeToConfirm) {
+                    this.modeToConfirm = false;
                     this.currentMode = state.val as AutoPilotMode;
                     if (state.val === 'Auto') {
                         void this.adapter.setState('autoPilot.state', 1, true); // Auto
@@ -230,7 +233,12 @@ export default class SeaTalkAutoPilot extends AutoPilot {
                     this.adapter.log.info('Set autoPilot to Auto Track');
                     this.currentMode = 'Track';
                     this.setAutoTrack();
+                } else {
+                    this.adapter.log.warn(`Autopilot mode ${state.val} is not supported`);
+                    return;
                 }
+                // confirmed by the next mode report of the pilot
+                this.modeToConfirm = true;
             } else if (id.endsWith('autoPilot.headingPlus1') && !state.ack) {
                 if (this.currentTargetHeading === null) {
                     this.adapter.log.warn('Cannot increase heading when target heading is unknown');
@@ -244,6 +252,7 @@ export default class SeaTalkAutoPilot extends AutoPilot {
                 this.currentTargetHeading = newHeading;
                 this.adapter.log.info(`Increase autoPilot heading by 1° to ${newHeading}°`);
                 this.setLockedHeading(newHeading);
+                this.confirm(id, state.val);
             } else if (id.endsWith('autoPilot.headingPlus10') && !state.ack) {
                 if (this.currentTargetHeading === null) {
                     this.adapter.log.warn('Cannot increase heading when target heading is unknown');
@@ -257,6 +266,7 @@ export default class SeaTalkAutoPilot extends AutoPilot {
                 this.currentTargetHeading = newHeading;
                 this.adapter.log.info(`Increase autoPilot heading by 10° to ${newHeading}°`);
                 this.setLockedHeading(newHeading);
+                this.confirm(id, state.val);
             } else if (id.endsWith('autoPilot.headingMinus1') && !state.ack) {
                 if (this.currentTargetHeading === null) {
                     this.adapter.log.warn('Cannot increase heading when target heading is unknown');
@@ -270,6 +280,7 @@ export default class SeaTalkAutoPilot extends AutoPilot {
                 this.currentTargetHeading = newHeading;
                 this.adapter.log.info(`Decrease autoPilot heading by 1° to ${newHeading}°`);
                 this.setLockedHeading(newHeading);
+                this.confirm(id, state.val);
             } else if (id.endsWith('autoPilot.headingMinus10') && !state.ack) {
                 if (this.currentTargetHeading === null) {
                     this.adapter.log.warn('Cannot increase heading when target heading is unknown');
@@ -283,6 +294,7 @@ export default class SeaTalkAutoPilot extends AutoPilot {
                 this.currentTargetHeading = newHeading;
                 this.adapter.log.info(`Decrease autoPilot heading by 10° to ${newHeading}°`);
                 this.setLockedHeading(newHeading);
+                this.confirm(id, state.val);
             } else if (id.endsWith('autoPilot.heading') && !state.ack) {
                 if (this.currentMode !== 'Auto') {
                     this.adapter.log.warn('Cannot set locked heading when not in Auto mode');
@@ -302,7 +314,9 @@ export default class SeaTalkAutoPilot extends AutoPilot {
                     return;
                 }
                 this.adapter.log.info(`Set autoPilot wind angle to ${state.val}°`);
-                this.setWindAngle(parseInt(state.val as string, 10) as 1 | -1 | 10 | -10);
+                if (this.setWindAngle(parseInt(state.val as string, 10) as 1 | -1 | 10 | -10)) {
+                    this.confirm(id, state.val);
+                }
             } else if (id.endsWith('autoPilot.windAngle') && !state.ack) {
                 if (this.currentMode !== 'Wind') {
                     this.adapter.log.warn(
@@ -448,25 +462,26 @@ export default class SeaTalkAutoPilot extends AutoPilot {
     // physical control panel: every wind-angle adjustment is an absolute datum write,
     // never a delta) and keeps the +1/+10/-1/-10 buttons and `autoPilot.windAngle`
     // sharing a single outbound code path.
-    private setWindAngle(command: 1 | -1 | 10 | -10): void {
+    // Returns true if the command was sent.
+    private setWindAngle(command: 1 | -1 | 10 | -10): boolean {
         if (command !== 1 && command !== -1 && command !== 10 && command !== -10) {
             this.adapter.log.warn('Invalid wind angle command');
-            return;
+            return false;
         }
         if (this.values['seatalk1PilotMode.pilotMode']) {
             this.setWindAngleByKeystroke(command);
-            return;
+            return true;
         }
         const datumState = this.values['seatalkPilotWindDatum.windDatum'];
         if (datumState && typeof datumState.val === 'number') {
             const currentDeg = (datumState.val * 180) / Math.PI;
             const newDeg = (((currentDeg + command) % 360) + 360) % 360;
-            this.setWindAngleAbsolute(newDeg);
-            return;
+            return this.setWindAngleAbsolute(newDeg);
         }
         this.adapter.log.warn(
             'Cannot adjust wind angle: pilot mode source unknown (no seatalk1PilotMode or seatalkPilotWindDatum received yet)',
         );
+        return false;
     }
 
     // decrement 1:  0x05FA
@@ -530,12 +545,12 @@ export default class SeaTalkAutoPilot extends AutoPilot {
     // ST*-series SmartPilots accept only ±1°/±10° keystrokes (PGN 126720) and have no
     // "set absolute angle" path — the caller should fall back to `setWindAngle()` stepping for
     // those, or just refuse the operation.
-    private setWindAngleAbsolute(angleDeg: number): void {
+    private setWindAngleAbsolute(angleDeg: number): boolean {
         if (!this.values['seatalkPilotWindDatum.windDatum']) {
             this.adapter.log.warn(
                 'Cannot set absolute wind angle: target unit does not publish seatalkPilotWindDatum (older ST*-series SmartPilots only support ±1°/±10° wind-angle adjustments via keystrokes — use autoPilot.windAngleChange)',
             );
-            return;
+            return false;
         }
         const TWO_PI = 2 * Math.PI;
         let rad = (angleDeg * Math.PI) / 180;
@@ -580,5 +595,6 @@ export default class SeaTalkAutoPilot extends AutoPilot {
             ]),
         });
         this.logAndWrite(`WindAngleAbsolute ${angleDeg.toFixed(2)}°`, data);
+        return true;
     }
 }

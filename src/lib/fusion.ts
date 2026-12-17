@@ -119,6 +119,9 @@ export default class Fusion {
 
     private currentMute: boolean | null = null;
 
+    /** Last power state reported by the stereo. Switched off it reports only its power state and ignores commands. */
+    private powerOn: boolean | null = null;
+
     // Per-zone volume support. Fusion exposes up to 4 independent zones; we learn how many the
     // unit actually has (and their display names) from the "Zone Name" status, and surface one
     // `mediaPlayer.zones.zoneN` level.volume state per configured zone.
@@ -218,7 +221,10 @@ export default class Fusion {
     }
 
     // ───────────────────────────── outbound: state writes → PGN 126720 ─────────────────────────────
-    onStateChange(id: string, state?: ioBroker.State | null): void {
+    // Confirmation (ack=true): the stereo reports volume, mute, power, source and play state back in
+    // its status (PGN 130820, handled in onPGN), so those states are confirmed by the report. The
+    // transport buttons have no status and are confirmed right after sending.
+    async onStateChange(id: string, state?: ioBroker.State | null): Promise<void> {
         if (!state || state.ack) {
             return;
         }
@@ -229,19 +235,24 @@ export default class Fusion {
         switch (sub) {
             case 'play':
                 this.mediaCommand(CMD_PLAY, 'Play');
+                await this.confirmButton(sub, state.val);
                 break;
             case 'pause':
                 this.mediaCommand(CMD_PAUSE, 'Pause');
+                await this.confirmButton(sub, state.val);
                 break;
             case 'stop':
                 // Fusion has no transport "stop" over NMEA — pause is the closest equivalent.
                 this.mediaCommand(CMD_PAUSE, 'Stop→Pause');
+                await this.confirmButton(sub, state.val);
                 break;
             case 'next':
                 this.mediaCommand(CMD_NEXT, 'Next');
+                await this.confirmButton(sub, state.val);
                 break;
             case 'prev':
                 this.mediaCommand(CMD_PREV, 'Prev');
+                await this.confirmButton(sub, state.val);
                 break;
             case 'state': {
                 const v = parseInt(state.val as string, 10);
@@ -249,46 +260,88 @@ export default class Fusion {
                     this.mediaCommand(CMD_PLAY, 'Play');
                 } else if (v === STATE_PAUSE || v === STATE_STOP) {
                     this.mediaCommand(CMD_PAUSE, 'Pause');
+                } else {
+                    this.adapter.log.warn(`Fusion: unknown play state ${state.val}`);
+                    return;
                 }
+                // write the next reported play state even if it does not differ from the last one
+                this.currentState = null;
+                this.warnIfNotCarriedOut(sub, state.val);
                 break;
             }
             case 'mute': {
                 const on = state.val === true || state.val === 'true' || state.val === 1 || state.val === '1';
                 this.send('SetMute', [...FUSION_PREFIX, MSG_SET_MUTE, 0x00, on ? MUTE_ON : MUTE_OFF]);
+                // write the next reported mute state even if it does not differ from the last one
+                this.currentMute = null;
+                this.warnIfNotCarriedOut(sub, state.val);
                 break;
             }
             case 'power': {
                 const on = state.val === true || state.val === 'true' || state.val === 1 || state.val === '1';
                 this.send('SetPower', [...FUSION_PREFIX, MSG_POWER, 0x00, on ? POWER_ON : POWER_OFF]);
+                this.warnIfNotCarriedOut(sub, state.val);
                 break;
             }
             case 'volume':
                 // Primary volume controls the main zone (index 0).
-                this.sendZoneVolume(0, state.val);
+                if (this.sendZoneVolume(0, state.val)) {
+                    this.warnIfNotCarriedOut(sub, state.val);
+                }
                 break;
             case 'source': {
                 const sourceId = parseInt(state.val as string, 10);
                 if (!isFinite(sourceId)) {
+                    this.adapter.log.warn(`Fusion: invalid source id ${state.val}`);
                     return;
                 }
                 this.send('SetSource', [...FUSION_PREFIX, MSG_SET_SOURCE, 0x00, sourceId & 0xff]);
+                this.warnIfNotCarriedOut(sub, state.val);
                 break;
             }
             default: {
                 // Per-zone volume: `mediaPlayer.zones.zoneN` → Set Zone Volume for zone index N-1.
                 const zoneMatch = sub?.match(/^zone(\d+)$/);
-                if (zoneMatch) {
-                    this.sendZoneVolume(parseInt(zoneMatch[1], 10) - 1, state.val);
+                if (zoneMatch && this.sendZoneVolume(parseInt(zoneMatch[1], 10) - 1, state.val)) {
+                    this.warnIfNotCarriedOut(zoneMatch[0], state.val);
                 }
                 break;
             }
         }
     }
 
-    private sendZoneVolume(zoneIndex: number, value: ioBroker.StateValue): void {
+    /**
+     * Logs a command that the stereo cannot carry out: it is not on the bus, or it is switched off
+     * (then it accepts only power on). Such a command stays unconfirmed (ack=false).
+     *
+     * @returns true if the command cannot be carried out
+     */
+    private warnIfNotCarriedOut(sub: string, val: ioBroker.StateValue): boolean {
+        let reason = '';
+        if (this.reachable !== true) {
+            reason = 'is not reachable';
+        } else if (this.powerOn === false && sub !== 'power') {
+            reason = 'is switched off';
+        }
+        if (reason) {
+            this.adapter.log.warn(`Fusion stereo ${reason}: ${sub}=${val} is not confirmed`);
+            return true;
+        }
+        return false;
+    }
+
+    /** The stereo reports no state for the transport buttons: confirm them right after sending. */
+    private async confirmButton(sub: string, val: ioBroker.StateValue): Promise<void> {
+        if (!this.warnIfNotCarriedOut(sub, val)) {
+            await this.adapter.setState(`mediaPlayer.${sub}`, val, true);
+        }
+    }
+
+    private sendZoneVolume(zoneIndex: number, value: ioBroker.StateValue): boolean {
         const pct = parseFloat(value as string);
         if (!isFinite(pct)) {
-            return;
+            this.adapter.log.warn(`Fusion: invalid volume ${value}`);
+            return false;
         }
         const vol = Fusion.pctToFusion(Math.max(0, Math.min(100, pct)));
         this.send(`SetZoneVolume[${zoneIndex}]`, [
@@ -298,6 +351,7 @@ export default class Fusion {
             zoneIndex & 0xff,
             vol & 0xff,
         ]);
+        return true;
     }
 
     private mediaCommand(command: number, label: string): void {
@@ -472,6 +526,7 @@ export default class Fusion {
 
             case 'Power': {
                 const on = fields.state === 'On' || fields.state === POWER_ON;
+                this.powerOn = on;
                 await this.adapter.setState('mediaPlayer.power', on, true);
                 if (!on && this.currentState !== STATE_STOP) {
                     this.currentState = STATE_STOP;

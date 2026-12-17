@@ -30,7 +30,8 @@ export default class NavicoAutoPilot extends AutoPilot {
     onStateChange(id: string, state?: ioBroker.State | null): void {
         if (state) {
             if (id.endsWith('simnetAutopilotAngle.mode') && state.ack) {
-                if (this.currentMode !== state.val) {
+                if (this.currentMode !== state.val || this.modeToConfirm) {
+                    this.modeToConfirm = false;
                     this.currentMode = state.val as AutoPilotMode;
                     if (this.isAutopilot === 'Automatic') {
                         if (this.currentMode === 'Heading') {
@@ -49,7 +50,8 @@ export default class NavicoAutoPilot extends AutoPilot {
                     }
                 }
             } else if (id.endsWith('simnetDeviceStatus.status') && state.ack) {
-                if (this.isAutopilot !== state.val) {
+                if (this.isAutopilot !== state.val || this.modeToConfirm) {
+                    this.modeToConfirm = false;
                     this.isAutopilot = state.val as 'Manual' | 'Automatic';
                     if (this.isAutopilot === 'Automatic') {
                         if (this.currentMode === 'Heading') {
@@ -71,24 +73,33 @@ export default class NavicoAutoPilot extends AutoPilot {
                 if (state.val === 0 || state.val === '0') {
                     this.adapter.log.info('Set autoPilot to Standby');
                     this.setStandby();
+                    // confirmed by the next mode report of the pilot
+                    this.modeToConfirm = true;
                 } else if (state.val === 1 || state.val === '1') {
                     this.adapter.log.info('Set autoPilot to Auto');
                     this.setAuto();
+                    this.modeToConfirm = true;
                 } else if (state.val === 2 || state.val === '2') {
                     this.adapter.log.info('Set autoPilot to Auto Wind');
                     this.setAutoWind();
                 } else if (state.val === 3 || state.val === '3') {
                     this.adapter.log.info('Set autoPilot to Auto Track');
                     this.setAutoTrack();
+                } else {
+                    this.adapter.log.warn(`Autopilot mode ${state.val} is not supported`);
                 }
             } else if (id.endsWith('autoPilot.headingPlus1') && !state.ack) {
                 this.setHeadingAngle(1);
+                this.confirm(id, state.val);
             } else if (id.endsWith('autoPilot.headingPlus10') && !state.ack) {
                 this.setHeadingAngle(10);
+                this.confirm(id, state.val);
             } else if (id.endsWith('autoPilot.headingMinus1') && !state.ack) {
                 this.setHeadingAngle(-1);
+                this.confirm(id, state.val);
             } else if (id.endsWith('autoPilot.headingMinus10') && !state.ack) {
                 this.setHeadingAngle(-10);
+                this.confirm(id, state.val);
             } else if (id.endsWith('autoPilot.heading') && !state.ack) {
                 if (this.isAutopilot !== 'Automatic') {
                     this.adapter.log.warn('Cannot set locked heading when not in Auto mode');

@@ -12,6 +12,12 @@ export default abstract class AutoPilot {
 
     protected readonly autoPilotAddress: number;
 
+    /**
+     * Set after a mode command was sent: the next mode reported by the pilot is written to
+     * `autoPilot.state` with ack=true even if the mode did not change, so the command gets confirmed.
+     */
+    protected modeToConfirm = false;
+
     protected constructor(
         adapter: ioBroker.Adapter,
         config: NmeaConfig,
@@ -174,6 +180,13 @@ export default abstract class AutoPilot {
 
     stop(): void {
         this.adapter.unsubscribeStates('autoPilot.*');
+    }
+
+    /** Confirms (ack=true) a command that the pilot does not report back, e.g. a button, after it was sent */
+    protected confirm(id: string, val: ioBroker.StateValue): void {
+        this.adapter
+            .setState(id, val, true)
+            .catch(e => this.adapter.log.warn(`Cannot confirm ${id}: ${e?.message ?? e}`));
     }
 
     abstract onStateChange(id: string, state?: ioBroker.State | null): void;

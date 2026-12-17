@@ -1837,6 +1837,8 @@ export class NmeaAdapter extends Adapter {
                     this.log.warn(`Cannot decode line: ${lines[i]}`);
                 }
             }
+            // played back: confirm the command
+            await this.setState('test.rawString', state.val, true);
         }
         if (this.config.simulate) {
             for (let s = 0; s < this.config.simulate.length; s++) {
@@ -1846,7 +1848,7 @@ export class NmeaAdapter extends Adapter {
             }
         }
         this.autoPilot?.onStateChange(id, state);
-        this.fusion?.onStateChange(id, state);
+        await this.fusion?.onStateChange(id, state);
         await this.anchorAlarm?.onStateChange(id, state);
         await this.anchorTracker?.onStateChange(id, state);
     }

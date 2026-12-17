@@ -247,8 +247,10 @@ export class AnchorAlarm {
                 this.alarmRadius = v;
                 await this.adapter.setState('anchorAlarm.alarmRadius', v, true);
                 this.evaluate();
+            } else {
+                this.adapter.log.warn(`anchorAlarm: invalid alarm radius ${state.val}`);
             }
-        } else if (short === 'anchorAlarm.anchorPosition') {
+        } else if (short === 'anchorAlarm.anchorPosition' && !state.ack) {
             const parsed = parseLatLon(state.val);
             if (parsed) {
                 this.anchorLat = parsed.lat;
@@ -260,6 +262,8 @@ export class AnchorAlarm {
                 this.anchorLat = null;
                 this.anchorLon = null;
                 await this.adapter.setState('anchorAlarm.anchorPosition', '', true);
+            } else {
+                this.adapter.log.warn(`anchorAlarm: invalid anchor position "${state.val}", expected "lat;lon"`);
             }
         }
     }
