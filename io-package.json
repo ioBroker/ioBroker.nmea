@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "nmea",
-    "version": "3.4.1",
+    "version": "3.4.2",
     "news": {
+      "3.4.2": {
+        "en": "Commands to the media player, the autopilot and the anchor alarm are confirmed with ack",
+        "de": "Befehle für Media Player, Autopilot und Ankeralarm werden mit Ack bestätigt",
+        "ru": "Команды медиаплееру, автопилоту и тревоге якоря подтверждаются нажатием кнопки ack",
+        "pt": "Comandos para o media player, piloto automático e alarme âncora são confirmados com ack",
+        "nl": "Opdrachten naar de mediaspeler, de stuurautomaat en het ankeralarm worden bevestigd met ack",
+        "fr": "Les commandes du lecteur multimédia, du pilote automatique et de l'ancre sont confirmées par ack",
+        "it": "I comandi al lettore multimediale, all'autopilota e all'ancoraggio sono confermati",
+        "es": "Los comandos al reproductor multimedia, al piloto automático y a la alarma de anclaje se confirman con ack",
+        "pl": "Polecenia do odtwarzacza multimedialnego, autopilota i alarmu kotwiczenia są potwierdzane za pomocą ack",
+        "uk": "Команди на медіаплеєр, автопілот і якірна сигналізація підтверджуються за допомогою ack",
+        "zh-cn": "使用 ack 确认对媒体播放器、自动驾驶仪和锚点警报的命令"
+      },
       "3.4.1": {
         "en": "devices: the AIS radar widget can be shown as 2×2 tile and over the whole width of the page (one or two rows high; the full width needs devices >= 4.4.3)",
         "de": "devices: Das Widget „AIS-Radar“ kann als 2×2-Kachel und über die ganze Breite der Seite angezeigt werden (eine oder zwei Reihen hoch; die volle Breite braucht devices >= 4.4.3)",
@@ -80,19 +93,6 @@
         "pl": "Dodano krótką formę manifestów komponentów internetowych (tag, nazwa, ikona, rozmiar) do `common.webComponents`, aby hosty takie jak Aura mogli wymienić komponenty przed zainstalowaniem adaptera; kompilacja zapisuje go za pomocą `iob-web-components sync-io-package`\nUżywany port szeregowy NGT-1, port UDP YDEN i port serwera SignalK są zgłaszane do js-controller 8, który ostrzega, gdy port jest używany dwukrotnie",
         "uk": "Додано коротку форму маніфестів веб-компонента (тег, ім'я, піктограма, розмір) до `common.webComponents`, щоб такі хости, як Aura, могли перелічити компоненти до встановлення адаптера; збірка записує його за допомогою `iob-web-components sync-io-package`\nВикористовуваний послідовний порт NGT-1, порт UDP YDEN та порт сервера SignalK повідомляються js-контролеру 8, який попереджає, коли порт використовується двічі",
         "zh-cn": "将 Web 组件清单（标签、名称、图标、大小）的简写形式添加到 `common.webComponents` 中，这样像 Aura 这样的主机就可以在安装适配器之前列出组件；构建时由 `iob-web-components sync-io-package` 写入\nNGT-1 的已用串行端口、YDEN 的 UDP 端口和 SignalK 服务器的端口会报告给 js-controller 8，当一个端口被使用两次时，它会发出警告"
-      },
-      "3.1.1": {
-        "en": "Web components: the heading of the wind display no longer covers a compass label, and the label of the outer ring of the AIS radar no longer sits on the \"N\"",
-        "de": "Webkomponenten: Die Richtung der Windanzeige bedeckt kein Kompassetikett mehr, und der Außenring des AIS-Radars sitzt nicht mehr auf dem „N“",
-        "ru": "Веб-компоненты: заголовок дисплея ветра больше не покрывает этикетку компаса, а метка внешнего кольца радара AIS больше не находится на букве «N»",
-        "pt": "Componentes Web: o indicador de direção do vento não cobre mais o rótulo da bússola e o rótulo do anel externo do radar AIS não fica mais no “N”",
-        "nl": "Webcomponenten: de kop van het windscherm bedekt niet langer een kompaslabel, en het label van de buitenring van de AIS-radar staat niet langer op de „N”",
-        "fr": "Composants Web : le titre de l'écran du vent ne couvre plus l'étiquette d'une boussole, et l'étiquette de l'anneau extérieur du radar AIS ne figure plus sur le « N »",
-        "it": "Componenti web: la rubrica del display del vento non copre più l'etichetta di una bussola e l'etichetta dell'anello esterno del radar AIS non è più sulla «N»",
-        "es": "Componentes web: la dirección del visor de viento ya no cubre la etiqueta de la brújula y la etiqueta del anillo exterior del radar AIS ya no está en la «N»",
-        "pl": "Komponenty sieci: nagłówek wyświetlacza wiatru nie obejmuje już etykiety kompasu, a etykieta zewnętrznego pierścienia radaru AIS nie znajduje się już na „N”",
-        "uk": "Веб-компоненти: заголовок вітрового дисплея більше не охоплює мітку компаса, а мітка зовнішнього кільця радара AIS більше не стоїть на «N»",
-        "zh-cn": "Web 组件：风向显示屏的航向不再覆盖罗盘标签，AIS 雷达外圈的标签不再位于 “N” 上"
       }
     },
     "titleLang": {
